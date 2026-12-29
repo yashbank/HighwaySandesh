@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Issue } from "./issues";
 import type { Story } from "./news";
 import { siteText, type Lang } from "./site-text";
 
@@ -22,10 +23,10 @@ export const partName = (lang: Lang, part: Part, plan: FrontPlan) => {
   return plan.names[part]?.[lang] || { rajasthan: t.rajasthan, video: t.video, epaper: t.paperHead, market: t.market, health: t.healthFull, editorial: t.editorial, notice: t.notice }[part];
 };
 
-export type Front = { leads: Story[]; ticker: Story[]; rajasthan: Story[]; videos: Story[]; market: Story[]; health: Story[]; editorial: Story | null; alert: string; plan: FrontPlan };
+export type Front = { leads: Story[]; ticker: Story[]; rajasthan: Story[]; videos: Story[]; market: Story[]; health: Story[]; editorial: Story | null; paper: Issue | null; alert: string; plan: FrontPlan };
 
 /** Sorts the newest stories into the parts of the front page. */
-export function arrange(all: Story[], plan: FrontPlan, alert: string): Front {
+export function arrange(all: Story[], plan: FrontPlan, alert: string, paper: Issue | null): Front {
   const stories = all.filter((s) => s.kind === "story"), pictured = stories.filter((s) => s.img && s.sectionId === "rajasthan");
   const chosen = stories.filter((s) => s.lead && s.img).sort((a, b) => a.lead! - b.lead! || b.at.localeCompare(a.at)).slice(0, 5);
   const leads = chosen.length ? chosen : pictured.slice(0, 4), shown = new Set(leads.slice(0, 3).map((s) => s.id));
@@ -33,6 +34,6 @@ export function arrange(all: Story[], plan: FrontPlan, alert: string): Front {
   const breaking = all.filter((s) => s.breaking);
   return {
     leads, ticker: (breaking.length ? breaking : all).slice(0, 10), rajasthan: of("rajasthan", 40).filter((s) => !shown.has(s.id)),
-    videos: all.filter((s) => s.kind === "video").slice(0, 7), market: of("market", 6), health: of("health", 4), editorial: of("editorial", 1)[0] ?? null, alert, plan,
+    videos: all.filter((s) => s.kind === "video").slice(0, 7), market: of("market", 6), health: of("health", 4), editorial: of("editorial", 1)[0] ?? null, paper, alert, plan,
   };
 }

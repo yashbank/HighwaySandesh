@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { arrange, frontSchema, type FrontPlan } from "@/lib/front";
+import type { Issue } from "@/lib/issues";
 import type { Story, Topic } from "@/lib/news";
 import { isLang, type Lang } from "@/lib/site-text";
 import { DEFAULT_THEME, logoOf, parseTheme, themeAttributes } from "@/lib/theme/settings";
 import { FrontPage } from "./FrontPage";
 import { Shell } from "./Shell";
 
-type Source = { all: Story[]; plan: FrontPlan; alert: string; places: Topic[] };
+type Source = { all: Story[]; plan: FrontPlan; alert: string; places: Topic[]; paper: Issue | null };
 
 /** Shows the site inside the Theme and Front page editors. It listens only to our own admin page. */
 export function PreviewSite({ sets }: { sets: Record<Lang, Source> }) {
@@ -34,8 +35,8 @@ export function PreviewSite({ sets }: { sets: Record<Lang, Source> }) {
   }, [theme]);
   const set = sets[lang];
   const data = useMemo(() => {
-    if (!draft) return arrange(set.all, set.plan, set.alert);
-    return arrange(set.all.map((s) => { const at = draft.leads.indexOf(s.id); return { ...s, lead: at < 0 ? null : at + 1 }; }), draft.plan, set.alert);
+    if (!draft) return arrange(set.all, set.plan, set.alert, set.paper);
+    return arrange(set.all.map((s) => { const at = draft.leads.indexOf(s.id); return { ...s, lead: at < 0 ? null : at + 1 }; }), draft.plan, set.alert, set.paper);
   }, [set, draft]);
   // Links inside the preview must not leave it.
   return (

@@ -32,7 +32,7 @@ describe("front page plan", () => {
   });
   it("puts chosen stories first, or the newest with a photo", () => {
     const all = [story(3), story(2, { lead: 2 }), story(1, { lead: 1 })];
-    expect(arrange(all, DEFAULT_PLAN, "").leads.map((s) => s.id)).toEqual([1, 2]);
-    expect(arrange([story(3), story(2, { img: null }), story(1)], DEFAULT_PLAN, "").leads.map((s) => s.id)).toEqual([3, 1]);
+    expect(arrange(all, DEFAULT_PLAN, "", null).leads.map((s) => s.id)).toEqual([1, 2]);
+    expect(arrange([story(3), story(2, { img: null }), story(1)], DEFAULT_PLAN, "", null).leads.map((s) => s.id)).toEqual([3, 1]);
   });
 });

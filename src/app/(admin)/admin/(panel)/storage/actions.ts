@@ -26,5 +26,5 @@ export async function clearUnused(): Promise<ClearState> {
     return { error };
   }
   revalidatePath("/admin/storage");
-  return { done: x(`${gone.data.length} फोटो हटाई गईं।`, `${gone.data.length} photos removed.`) };
+  return { done: x(`${gone.data.length} फाइलें हटाई गईं।`, `${gone.data.length} files removed.`) };
 }

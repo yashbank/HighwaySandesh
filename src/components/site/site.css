@@ -76,3 +76,5 @@ body{margin:0;background:var(--bg)}
 html[data-effects="soft"] .hs :is(.lane,.kerb,.lamp,.foot){animation:none}html[data-effects="soft"] .hs .tilt,html[data-effects="soft"] .hs .np{--rx:0deg!important;--ry:0deg!important}
 html[data-effects="off"] .hs :is(*,*::before,*::after){animation:none!important;transition:none!important}html[data-effects="off"] .hs .tilt{transform:none}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hs *,.hs *::before,.hs *::after{animation:none!important;transition:none!important}}
+
+.hs .papers{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,44%),1fr));gap:30px 24px}.hs .papers a{display:block}.hs .papers img{width:100%;height:auto;margin-bottom:12px;background:#f7f5f0;box-shadow:0 10px 26px rgba(0,0,0,.2);transition:transform .3s}.hs .papers a:hover img{transform:translateY(-5px)}.hs .papers strong{display:block;font-size:20px;line-height:1.3}

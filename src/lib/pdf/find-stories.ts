@@ -117,7 +117,7 @@ function compose(head: Line[], cols: Column[], size: number, photo: Box | null, 
 }
 
 const isHead = (l: Line, size: number) => l.s >= size * 1.4 || (l.s >= size * 1.12 && l.b >= l.t.length - 1);
-const isFrame = (l: Line, pageHeight: number) => l.y < 40 && /पृष्ठ|जयपुर|संदेश/.test(l.t) || /मूल्य|स्वत्वाधिकारी|Postal No/.test(l.t) || l.y > pageHeight - 24;
+const isFrame = (l: Line, pageHeight: number) => l.y < 40 && /पृष्ठ|जयपुर|संदेश/.test(l.t) || /मूल्य|स्वत्वाधिकारी|Postal No|सम्पादक:|दूरभाष|^हिन्दी दैनिक$/.test(l.t) || l.y > pageHeight - 24;
 
 export function findStories(all: Line[], photos: Box[], pageHeight: number): Found[] {
   const lines = all.filter((l) => !isFrame(l, pageHeight)), size = bodySize(lines);
@@ -137,7 +137,8 @@ export function findStories(all: Line[], photos: Box[], pageHeight: number): Fou
   const used = new Set<Box>(), out: Found[] = [];
   const picked = [...own].filter(([, list]) => list.reduce((n, f) => n + f.cols.reduce((m, c) => m + c.lines.reduce((k, l) => k + l.t.length, 0), 0), 0) > 180);
   for (const [h, list] of picked) {
-    if (/(^|\s)(Mo|मो|Ph|फोन)\s*[.:-]/.test([...h.lines, ...list.flatMap((f) => f.cols.flatMap((c) => c.lines))].map((l) => l.t).join(" ")) && list.length < 2 && list[0].cols.length < 2 && list[0].box.h < 260) continue; // A small advertisement.
+    const words = [...h.lines, ...list.flatMap((f) => f.cols.flatMap((c) => c.lines))].map((l) => l.t).join(" ");
+    if (words.length < 600 && /(^|\s)(Mo|Ph|Mob|मो|फोन)\s*[.:-]|\d{10}/.test(words)) continue; // A small advertisement.
     const area = around([h.box, ...list.map((f) => f.box)]);
     // The picture that sits in the story, or just beside it.
     const near = photos.filter((p) => !used.has(p) && p.w > 70 && p.h > 60 && p.w * p.h < 1000 * pageHeight * 0.4)

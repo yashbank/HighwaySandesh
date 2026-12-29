@@ -7,11 +7,13 @@ import { CountView } from "@/components/site/CountView";
 import { FrontPage } from "@/components/site/FrontPage";
 import { Icon } from "@/components/site/Icon";
 import { MoreStories } from "@/components/site/MoreStories";
+import { PaperReader } from "@/components/site/PaperReader";
 import { SavedList } from "@/components/site/SavedList";
 import { Shell } from "@/components/site/Shell";
 import { ReadingRoad, StoryTools } from "@/components/site/StoryTools";
 import { YouTubeBox } from "@/components/site/YouTubeBox";
 import { LAUNCHED, SITE_URL } from "@/lib/env";
+import { listIssues, oneIssue, type Issue } from "@/lib/issues";
 import { allLinks, frontPage, infoPages, listStories, oneStory, PAGE_SIZE, searchStories, topics, type ListFilter, type Story } from "@/lib/news";
 import { langOf, siteText, to, type Lang } from "@/lib/site-text";
 import { liveTheme } from "@/lib/theme/live";
@@ -126,6 +128,36 @@ async function ListPage({ lang, path, title, filter, query, children }: { lang: 
         <div className="hd"><h1 className="r">{title}</h1>{children}</div>
         {list.length ? <div className="grid">{list.map((s) => <PhotoCard key={s.id} story={s} className="" heading="h2" />)}</div> : <p style={{ fontSize: 20 }}>{siteText(lang).none}</p>}
         {last && list.length === PAGE_SIZE && <MoreStories key={path} lang={lang} query={query} last={{ at: last.at, id: last.id }} size={PAGE_SIZE} />}
+      </div>
+    </Frame>
+  );
+}
+
+// E-paper --------------------------------------------------------------------
+type DateParams = Promise<{ date: string }>;
+/** The newest issues are built ahead of time; older ones on their first visit. */
+export const issueDates = async () => { const all = (await listIssues("hi")).map((i) => ({ date: i.slug })); return all.length ? all : [{ date: "none" }]; };
+export async function paperMeta(lang: Lang, params?: DateParams): Promise<Metadata> {
+  const t = siteText(lang), issue = params ? await oneIssue(lang, (await params).date) : (await listIssues(lang))[0];
+  if (params && !issue) return { title: t.missing, robots: { index: false } };
+  const title = issue ? `${t.epaper}, ${issue.date}` : t.epaper;
+  return { ...pageMeta(lang, params ? `/epaper/${issue!.slug}` : "/epaper", title), openGraph: { title: `${title} | ${t.name}`, siteName: t.name, images: issue ? [{ url: issue.pages[0].small }] : undefined }, twitter: { card: "summary_large_image" } };
+}
+export async function PaperPage({ lang, params }: { lang: Lang; params?: DateParams }) {
+  const t = siteText(lang), [recent, theme] = await Promise.all([listIssues(lang), liveTheme()]);
+  const issue: Issue | null | undefined = params ? await oneIssue(lang, (await params).date) : recent[0];
+  if (params && !issue) notFound();
+  if (!issue) return <Frame lang={lang} path="/epaper"><div className="wrap" style={{ paddingBlock: "72px" }}><div className="hd"><h1 className="r">{t.epaper}</h1></div><p style={{ fontSize: 20 }}>{t.noIssues}</p></div></Frame>;
+  return <PaperReader key={issue.slug} lang={lang} issue={issue} heading={issue.slug === recent[0]?.slug ? t.paperLatest : t.paperOld} past={recent.map((i) => ({ slug: i.slug, href: i.href, short: i.short, img: i.pages[0].small }))} logo={logoOf(theme).logo} soundAllowed={theme.sound} />;
+}
+export const papersMeta = (lang: Lang) => pageMeta(lang, "/epaper/all", `${siteText(lang).epaper}: ${siteText(lang).allIssues}`);
+export async function PapersPage({ lang }: { lang: Lang }) {
+  const t = siteText(lang), all = await listIssues(lang, 400);
+  return (
+    <Frame lang={lang} path="/epaper/all">
+      <div className="wrap" style={{ paddingBlock: "48px 72px" }}>
+        <div className="hd"><h1 className="r">{t.allIssues}</h1></div>
+        {all.length ? <ul className="papers">{all.map((i) => <li key={i.slug}><Link href={i.href}><img src={i.pages[0].small} alt="" loading="lazy" width={i.pages[0].w} height={i.pages[0].h} /><strong className="d link">{i.date}</strong>{i.number && <span className="mu">{i.number}</span>}</Link></li>)}</ul> : <p style={{ fontSize: 20 }}>{t.noIssues}</p>}
       </div>
     </Frame>
   );

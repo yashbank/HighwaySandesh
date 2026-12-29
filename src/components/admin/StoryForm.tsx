@@ -2,18 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { addPlace, removeStory, saveStory, uploadPhoto, type StoryInput } from "@/app/(admin)/admin/(panel)/stories/actions";
 import { say, when as moment, type AdminLang } from "@/lib/admin-lang";
+import { convertOldFont, isOldFont } from "@/lib/pdf/old-font";
 import { shrink } from "@/lib/shrink";
+import { canTranslate, translator } from "@/lib/translate";
 import { youtubeId } from "@/lib/youtube";
 
 type Option = { id: string; name: string };
-export type StoryFormProps = { lang: AdminLang; initial: StoryInput; state: { status: string; at: string | null }; sections: Option[]; places: Option[]; editor: boolean; done?: boolean };
+export type StoryFormProps = { lang: AdminLang; initial: StoryInput; state: { status: string; at: string | null }; sections: Option[]; places: Option[]; editor: boolean; done?: boolean; paper?: { id: number; page: number | null } };
 
 const MAX_UPLOAD = 1_700_000;
+const noChange = () => () => {};
 
-export function StoryForm({ lang, initial, state, sections, places, editor, done }: StoryFormProps) {
+export function StoryForm({ lang, initial, state, sections, places, editor, done, paper }: StoryFormProps) {
   // Pages already left stay in the document, so names and ids must differ on each page.
   const uid = useId(), x = say(lang), router = useRouter(), [f, setForm] = useState(initial), [live, setLive] = useState(state), [cities, setCities] = useState(places);
   const told = (status: string, at: string | null) => (status === "published" && at && new Date(at) > new Date() ? x(`समय तय हो गया: ${moment(lang, at)}`, `Scheduled: ${moment(lang, at)}`) : status === "published" ? x("छप गई। वेबसाइट पर आ गई है।", "Published. It is on the website.") : status === "review" ? x("संपादक को भेज दी गई।", "Sent to the editor.") : x("ड्राफ्ट सेव हो गया।", "Draft saved."));
@@ -69,9 +72,34 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
     requestAnimationFrame(() => { box.focus(); box.setSelectionRange(text.length, text.length); });
   };
 
+  // Text copied from the paper's design file is in an old font. It turns into real Hindi as it is pasted.
+  const pasted = (key: "title_hi" | "summary_hi" | "body_hi" | "cover_alt_hi", max: number) => (e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const raw = e.clipboardData.getData("text/plain");
+    if (raw.length < 4 || !isOldFont(raw)) return;
+    e.preventDefault();
+    const { selectionStart: a, selectionEnd: b } = e.currentTarget, text = convertOldFont(raw);
+    set({ [key]: (f[key].slice(0, a ?? 0) + text + f[key].slice(b ?? 0)).slice(0, max) });
+    setNote({ text: x("पुराने फॉन्ट की लिखाई हिंदी में बदल दी गई। एक बार पढ़ लें।", "The old-font text was turned into Hindi. Please read it once.") });
+  };
+  const chrome = useSyncExternalStore(noChange, canTranslate, () => false), [translating, setTranslating] = useState(false);
+  const toEnglish = async () => {
+    const from = now.current;
+    setTranslating(true); setNote({ text: x("अनुवाद हो रहा है…", "Translating…") });
+    try {
+      const t = await translator("hi", "en", (p) => setNote({ text: x(`अनुवाद की फाइल पहली बार आ रही है: ${Math.round(p * 100)}%`, `Getting the translation file, first time only: ${Math.round(p * 100)}%`) }));
+      if (!t) throw new Error("no translator");
+      const one = async (s: string, max: number) => (s.trim() ? (await t.text(s)).slice(0, max) : "");
+      const en = { title_en: (await one(from.title_hi, 300)).replace(/\s+/g, " "), summary_en: await one(from.summary_hi, 600), body_en: await one(from.body_hi, 60_000), cover_alt_en: await one(from.cover_alt_hi, 300), figure_note_en: await one(from.figure_note_hi, 200) };
+      t.close();
+      set({ ...en, english_checked: false });
+      setNote({ text: x("अनुवाद तैयार है। पढ़कर “अंग्रेजी जांच ली है” चुनें।", "The translation is ready. Read it, then tick “The English is checked”.") });
+    } catch (e) { console.error(e); setNote({ text: x("अनुवाद नहीं हुआ। कंप्यूटर पर नया Chrome इस्तेमाल करें।", "It was not translated. Use an up-to-date Chrome on a computer."), bad: true }); }
+    setTranslating(false);
+  };
+
   const field = (key: "title_hi" | "summary_hi" | "title_en" | "summary_en" | "cover_alt_hi" | "cover_alt_en" | "figure_hi" | "figure_en" | "figure_note_hi" | "figure_note_en" | "youtube", label: string, max: number, props: { rows?: number; hint?: string; lang?: string } = {}) => (
     <div><label className="lb" htmlFor={uid + key}>{label}</label>
-      {props.rows ? <textarea className="fi" id={uid + key} rows={props.rows} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} /> : <input className="fi" id={uid + key} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} />}
+      {props.rows ? <textarea className="fi" id={uid + key} rows={props.rows} maxLength={max} lang={props.lang} value={f[key]} onPaste={key === "title_hi" || key === "summary_hi" ? pasted(key, max) : undefined} onChange={(e) => set({ [key]: e.target.value })} /> : <input className="fi" id={uid + key} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} />}
       {props.hint && <p className="mut">{props.hint}</p>}</div>
   );
   const status = !f.id ? x("नई खबर", "New story") : later ? x(`समय तय है: ${moment(lang, live.at!)}`, `Scheduled: ${moment(lang, live.at!)}`) : isLive ? x("वेबसाइट पर है", "On the website") : live.status === "review" ? x("संपादक की जांच बाकी", "Waiting for the editor") : x("ड्राफ्ट", "Draft");
@@ -87,7 +115,7 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
             {field("title_hi", x("हेडलाइन (हिंदी)", "Headline (Hindi)"), 300, { rows: 2, lang: "hi" })}
             {field("summary_hi", x("छोटी जानकारी", "Short summary"), 600, { rows: 2, lang: "hi" })}
             <div><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}><label className="lb" htmlFor={`${uid}body_hi`} style={{ margin: 0 }}>{x("पूरी खबर", "Full story")}</label><button type="button" className="bt sm" onClick={heading}>{x("+ छोटी हेडिंग", "+ Small heading")}</button></div>
-              <textarea className="fi" id={`${uid}body_hi`} ref={body} rows={14} lang="hi" maxLength={60_000} value={f.body_hi} onChange={(e) => set({ body_hi: e.target.value })} />
+              <textarea className="fi" id={`${uid}body_hi`} ref={body} rows={14} lang="hi" maxLength={60_000} value={f.body_hi} onPaste={pasted("body_hi", 60_000)} onChange={(e) => set({ body_hi: e.target.value })} />
               <p className="mut">{x("नए पैराग्राफ के लिए एक लाइन खाली छोड़ें।", "Leave one empty line to start a new paragraph.")}</p></div>
           </section>
 
@@ -104,6 +132,7 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
 
           <details className="card" open={!!f.title_en}><summary><h2 style={{ display: "inline" }}>English</h2></summary>
             <div className="stack" style={{ marginTop: 16 }}>
+              {chrome ? <button type="button" className="bt" style={{ justifySelf: "start" }} disabled={translating || busy || !f.title_hi.trim()} onClick={() => void toEnglish()}>{x("हिंदी से अनुवाद करें", "Translate from Hindi")}</button> : <p className="mut">{x("मुफ्त अनुवाद के लिए यह पेज कंप्यूटर पर Chrome में खोलें।", "For free translation, open this page in Chrome on a computer.")}</p>}
               {field("title_en", x("हेडलाइन (अंग्रेजी)", "Headline (English)"), 300, { rows: 2, lang: "en" })}
               {field("summary_en", x("छोटी जानकारी (अंग्रेजी)", "Short summary (English)"), 600, { rows: 2, lang: "en" })}
               <div><label className="lb" htmlFor={`${uid}body_en`}>{x("पूरी खबर (अंग्रेजी)", "Full story (English)")}</label><textarea className="fi" id={`${uid}body_en`} rows={10} lang="en" maxLength={60_000} value={f.body_en} onChange={(e) => set({ body_en: e.target.value })} /></div>
@@ -131,6 +160,7 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
           <section className="card stack"><p><strong>{x("स्थिति:", "Status:")}</strong> {status}</p>
             {f.id && isLive && !later && <a className="bt" href={`${lang === "en" ? "/en" : ""}/news/${f.id}`} target="_blank" rel="noreferrer">{x("वेबसाइट पर देखें", "View on the website")}</a>}
             {f.id && (editor || !isLive) && (sure ? <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}><button type="button" className="bt p" disabled={busy} onClick={() => begin(async () => { const r = await removeStory(f.id!); if (!r.ok) return setNote({ text: r.error, bad: true }); setDirty(false); router.replace("/admin/stories"); })}>{x("हां, हमेशा के लिए हटाएं", "Yes, delete for good")}</button><button type="button" className="bt" onClick={() => setSure(false)}>{x("रहने दें", "Keep it")}</button></div> : <button type="button" className="bt" onClick={() => setSure(true)}>{x("खबर हटाएं", "Delete story")}</button>)}
+            {paper && <Link className="bt" href={`/admin/epaper/${paper.id}/stories`}>{x(`अखबार देखें${paper.page ? `, पन्ना ${paper.page}` : ""}`, `See the paper${paper.page ? `, page ${paper.page}` : ""}`)}</Link>}
             <Link className="bt" href="/admin/stories">{x("सभी खबरें", "All stories")}</Link>
           </section>
         </div>
@@ -138,9 +168,9 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
 
       <div className="bar">
         <span role="status" style={{ flex: "1 1 200px", color: note?.bad ? "#FFB3C1" : "#fff", fontWeight: 600 }}>{busy ? x("हो रहा है…", "Working…") : note?.text ?? (dirty ? x("बदलाव अभी सेव नहीं हुए", "Changes not saved yet") : status)}</span>
-        <button type="button" className="bt" disabled={busy || uploading > 0} onClick={() => send("draft")}>{isLive ? x("वेबसाइट से हटाएं", "Take down") : x("ड्राफ्ट सेव करें", "Save draft")}</button>
-        {editor ? <button type="button" className="bt p" disabled={busy || uploading > 0} onClick={() => send("published")}>{f.when === "later" ? x("समय तय करें", "Schedule") : isLive && !later ? x("बदलाव छापें", "Publish changes") : x("अभी छापें", "Publish now")}</button>
-          : <button type="button" className="bt p" disabled={busy || uploading > 0} onClick={() => send("review")}>{x("संपादक को भेजें", "Send to the editor")}</button>}
+        <button type="button" className="bt" disabled={busy || translating || uploading > 0} onClick={() => send("draft")}>{isLive ? x("वेबसाइट से हटाएं", "Take down") : x("ड्राफ्ट सेव करें", "Save draft")}</button>
+        {editor ? <button type="button" className="bt p" disabled={busy || translating || uploading > 0} onClick={() => send("published")}>{f.when === "later" ? x("समय तय करें", "Schedule") : isLive && !later ? x("बदलाव छापें", "Publish changes") : x("अभी छापें", "Publish now")}</button>
+          : <button type="button" className="bt p" disabled={busy || translating || uploading > 0} onClick={() => send("review")}>{x("संपादक को भेजें", "Send to the editor")}</button>}
       </div>
     </>
   );

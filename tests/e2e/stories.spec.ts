@@ -151,7 +151,8 @@ test("the front page follows the editor", async ({ page, browser }) => {
   await button(page, "वेबसाइट पर लगाएं").click(); await expect(bar(page)).toHaveText(/सेव हो गया/);
   await reader.goto("/");
   await expect(reader.locator(".htx h2")).toContainText("गौमाता"); await expect(reader.locator("#editorial")).toHaveCount(0);
-  expect(await reader.evaluate(() => { const at = (id: string) => document.getElementById(id)!.getBoundingClientRect().top; return at("market") < at("epaper"); })).toBe(true);
+  expect(await reader.evaluate(() => { const at = (id: string) => document.getElementById(id)!.getBoundingClientRect().top; return at("market") < at("health"); })).toBe(true);
+  expect((await system.from("front_settings").select("settings").single()).data!.settings.order.slice(0, 4)).toEqual(["rajasthan", "video", "market", "epaper"]);
   await page.getByLabel("हिंदी", { exact: true }).fill("जयपुर-दिल्ली हाईवे पर कोहरा"); await page.getByRole("button", { name: "लाइन सेव करें" }).click(); await expect(page.getByText("सेव हो गया", { exact: true })).toBeVisible();
   await reader.goto("/"); await expect(reader.getByText("जयपुर-दिल्ली हाईवे पर कोहरा").first()).toBeAttached(); await expect(reader.getByText("ब्रेकिंग", { exact: true })).toBeVisible();
   // Put everything back.

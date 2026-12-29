@@ -187,4 +187,36 @@ describe.skipIf(!url)("database rules", () => {
     for (const [url, ok] of [["a.webp", false], ["b.webp", false], ["logo.png", false], ["c.webp", true]] as const) expect(await can("delete from media where url = $1", [`https://b/${url}`]), url).toBe(ok);
     await as("reporter"); expect(await can("delete from media where url = 'https://b/new.webp'")).toBe(false);
   });
+
+  it("keeps draft and future issues away from readers", async () => {
+    const pages = JSON.stringify([{ src: "https://x.in/a.webp", small: "https://x.in/b.webp", w: 2000, h: 3200 }]);
+    const add = (day: string, status: string, at: string | null) => db.query("insert into issues (day, status, publish_at, pages) values ($1, $2, $3, $4) returning id", [day, status, at, pages]);
+    const live = (await add("2031-01-01", "published", "2020-01-01")).rows[0].id;
+    await add("2031-01-02", "published", "2099-01-01"); await add("2031-01-03", "draft", null);
+    await db.query("insert into issue_pages (issue_id, page, lines) values ($1, 1, '[]')", [live]);
+    await as("anon");
+    expect((await db.query("select id from issues where day >= '2031-01-01'")).rows.map((r) => r.id)).toEqual([live]);
+    expect(await can("select * from issue_pages")).toBe(false);
+    expect(await can("select created_by from issues")).toBe(false);
+    for (const who of ["owner", "editor", "reporter", "stranger", "off"] as const) {
+      const boss = who === "owner" || who === "editor";
+      await as(who);
+      expect(await can("select page from issue_pages where page = 1"), who).toBe(boss || who === "reporter");
+      expect(await can("insert into issues (day, pages, created_by) values ('2031-02-01', $1, $2)", [pages, ID[who]]), who).toBe(boss);
+      expect(await can("update issues set number = 'x' where id = $1", [live]), who).toBe(boss);
+      if (!boss) expect(await can("delete from issues where id = $1", [live]), who).toBe(false);
+      await db.query("reset role"); await db.query("delete from issues where day = '2031-02-01'");
+    }
+  });
+
+  it("removes a page picture only when no issue uses it", async () => {
+    await db.query("insert into media (url, kind, content_type, bytes, created_at) values ('https://x.in/used.webp','epaper','image/webp',10, now() - interval '3 days'), ('https://x.in/spare.webp','epaper','image/webp',10, now() - interval '3 days')");
+    await db.query("insert into issues (day, pages) values ('2031-03-01', '[{\"src\":\"https://x.in/used.webp\",\"small\":\"https://x.in/used.webp\",\"w\":2000,\"h\":3200}]')");
+    await as("reporter");
+    expect(await can("delete from media where url = 'https://x.in/spare.webp'")).toBe(false);
+    await as("editor");
+    expect((await db.query("select url from unused_photos() where url like 'https://x.in/%'")).rows).toEqual([{ url: "https://x.in/spare.webp" }]);
+    expect(await can("delete from media where url = 'https://x.in/used.webp'")).toBe(false);
+    expect(await can("delete from media where url = 'https://x.in/spare.webp'")).toBe(true);
+  });
 });

@@ -22,7 +22,7 @@ const read = (raw: string, coding: Coding) => (coding ? convertOldFont(raw, codi
 /** Set lines often have wide gaps between words, so a line ends where the typing moves to another height. Pieces keep the order they were typed in; that order tells which columns belong together. */
 export function toLines(pieces: Piece[], coding: Map<string, Coding>): Line[] {
   const lines: Line[] = [];
-  let now: { parts: { raw: string; font: string; bold: boolean }[]; x: number; y: number; r: number; size: number; chars: Map<number, number> } | null = null;
+  let now: { parts: { raw: string; font: string; bold: boolean; short: boolean }[]; x: number; y: number; r: number; size: number; chars: Map<number, number> } | null = null;
   const close = () => {
     if (!now) return;
     let t = "", b = 0, lead = true;
@@ -36,13 +36,13 @@ export function toLines(pieces: Piece[], coding: Map<string, Coding>): Line[] {
     if (!p.text) continue;
     const blank = !p.text.trim(), gap = now ? p.x - now.r : 0;
     if (now && Math.abs(p.y - now.y) < Math.max(now.size, p.size) * 0.3 && gap > -now.size * 0.6 && gap < now.size * 3.2) {
-      const last = now.parts.at(-1)!, space = gap > now.size * 0.18 && !/\s$/.test(last.raw) && !/^\s/.test(p.text) ? " " : "";
-      if (last.font === p.font) last.raw += space + p.text; else now.parts.push({ raw: space + p.text, font: p.font, bold: p.bold });
+      const last = now.parts.at(-1)!, loose = p.text.length < 3 && last.short, space = gap > now.size * (loose ? 0.7 : 0.18) && !/\s$/.test(last.raw) && !/^\s/.test(p.text) ? " " : "";
+      if (last.font === p.font) { last.raw += space + p.text; last.short = p.text.length < 3; } else now.parts.push({ raw: space + p.text, font: p.font, bold: p.bold, short: p.text.length < 3 });
       now.r = Math.max(now.r, p.x + p.w); now.size = Math.max(now.size, p.size);
     } else {
       if (blank) continue;
       close();
-      now = { parts: [{ raw: p.text, font: p.font, bold: p.bold }], x: p.x, y: p.y, r: p.x + p.w, size: p.size, chars: new Map() };
+      now = { parts: [{ raw: p.text, font: p.font, bold: p.bold, short: p.text.length < 3 }], x: p.x, y: p.y, r: p.x + p.w, size: p.size, chars: new Map() };
     }
     if (!blank) now!.chars.set(p.size, (now!.chars.get(p.size) ?? 0) + p.text.length);
   }

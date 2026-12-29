@@ -11,7 +11,7 @@ const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listen
 
 export function Header({ lang, path, logo, soundAllowed, videos }: { lang: Lang; path: string; logo: string; soundAllowed: boolean; videos: boolean }) {
   const t = siteText(lang), sound = useSyncExternalStore(subscribe, soundOn, () => true);
-  const nav: [string, string][] = [["/section/rajasthan", t.rajasthan], ...(videos ? [["/videos", t.video] as [string, string]] : []), ["/section/market", t.market], ["/section/health", t.health], ["/section/editorial", t.editorial], ["/#epaper", t.epaper]];
+  const nav: [string, string][] = [["/section/rajasthan", t.rajasthan], ...(videos ? [["/videos", t.video] as [string, string]] : []), ["/section/market", t.market], ["/section/health", t.health], ["/section/editorial", t.editorial], ["/epaper", t.epaper]];
   const toggleSound = () => { setSound(!sound); listeners.forEach((f) => f()); play("turn"); };
   const toggleDark = () => {
     const root = document.documentElement;

@@ -50,15 +50,16 @@ export function FrontPage({ lang, data, places }: { lang: Lang; data: Front; pla
         </div>
       </div></section>,
     video: data.videos.length > 0 && <VideoFlow lang={lang} title={name("video")} videos={data.videos} />,
-    epaper: <section id="epaper" style={{ background: "var(--soft)", overflow: "hidden" }}
+    epaper: data.paper && <section id="epaper" style={{ background: "var(--soft)", overflow: "hidden" }}
         onPointerMove={(e) => { const el = e.currentTarget.querySelector<HTMLElement>(".np"); if (!el || still()) return; const [x, y] = pointer(e); el.style.setProperty("--ry", `${(x * 44).toFixed(1)}deg`); el.style.setProperty("--rx", `${(y * -22).toFixed(1)}deg`); }}>
         <div className="wrap two" style={{ paddingBlock: 80, display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 50, alignItems: "center" }}>
           <div>
             <h2 className="r" style={{ fontSize: "clamp(40px, 5.2vw, 78px)", lineHeight: 1.14 }}>{name("epaper")}</h2>
             <p style={{ margin: "18px 0 28px", fontSize: 21, maxWidth: 520 }}>{t.paperText}</p>
-            <span className="d" style={{ display: "inline-flex", alignItems: "center", minHeight: 58, padding: "0 28px", border: "1px solid var(--ink)", fontSize: 20, borderRadius: 29 }}>{t.paperSoon}</span>
+            <Link className="bt red d" href={to(lang, "/epaper")} style={{ minHeight: 60, padding: "0 34px", fontSize: 22, borderRadius: 30 }}>{t.startReading}</Link>
+            <p style={{ margin: "16px 0 0", fontWeight: 600 }}>{data.paper.date}</p>
           </div>
-          <div style={{ display: "grid", placeItems: "center", perspective: 1400, padding: "20px 0" }}><div className="np"><img src="/sample/page1.jpg" alt="" loading="lazy" /></div></div>
+          <div style={{ display: "grid", placeItems: "center", perspective: 1400, padding: "20px 0" }}><Link href={to(lang, "/epaper")} aria-label={t.startReading}><div className="np" style={{ height: "auto", aspectRatio: `${data.paper.pages[0].w} / ${data.paper.pages[0].h}` }}><img src={data.paper.pages[0].small} alt="" loading="lazy" /></div></Link></div>
         </div>
       </section>,
     market: data.market.length > 0 && <section id="market"><div className="wrap" style={{ paddingBlock: 72 }}>

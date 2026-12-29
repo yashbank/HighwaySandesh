@@ -11,7 +11,7 @@ export function Shell({ lang, path, logo, soundAllowed, videos = false, pages, c
   // Pages the reader has left stay hidden in the document, so each main part needs its own id.
   const main = `main${path.replace(/\W+/g, "-")}`;
   const t = siteText(lang), quiet = { margin: "8px 0 0", color: "#d0ccc4" };
-  const tabs: [string, string, IconName][] = [["/", t.home, "home"], ["/section/rajasthan", t.news, "news"], videos ? ["/videos", t.video, "video"] : ["/search", t.search, "search"], ["/#epaper", t.epaper, "paper"]];
+  const tabs: [string, string, IconName][] = [["/", t.home, "home"], ["/section/rajasthan", t.news, "news"], videos ? ["/videos", t.video, "video"] : ["/search", t.search, "search"], ["/epaper", t.epaper, "paper"]];
   return (
     <div className="hs">
       <a className="skip" href={`#${main}`}>{t.skip}</a>

@@ -15,7 +15,8 @@ export default async function EditStory({ params, searchParams }: { params: Prom
   if (!s) notFound();
   const editor = canPublish(staff);
   if (!editor && (s.created_by !== staff.id || s.status === "published")) return <div className="stack"><h1>{s.title_hi}</h1><p>{x("यह खबर सिर्फ संपादक बदल सकते हैं।", "Only an editor can change this story.")}</p></div>;
-  const later = s.status === "published" && new Date(s.publish_at) > new Date();
+  const later = s.status !== "published" ? !!s.publish_at : new Date(s.publish_at) > new Date();
+  const paper = s.issue_id ? { id: s.issue_id as number, page: s.issue_page as number | null } : undefined;
   const known = Object.fromEntries(Object.keys(EMPTY).filter((k) => k in s).map((k) => [k, s[k]]));
-  return <><h1>{x("खबर बदलें", "Edit story")}</h1><StoryForm key={s.id} done={(await searchParams).done === "1"} lang={lang} initial={{ ...EMPTY, ...known, seen: s.updated_at, youtube: s.youtube_id ? `https://youtu.be/${s.youtube_id}` : "", when: later ? "later" : "now", at: s.publish_at ? toIndia(s.publish_at) : "" }} state={{ status: s.status, at: s.publish_at }} {...await choices(lang)} editor={editor} /></>;
+  return <><h1>{x("खबर बदलें", "Edit story")}</h1><StoryForm key={s.id} paper={paper} done={(await searchParams).done === "1"} lang={lang} initial={{ ...EMPTY, ...known, seen: s.updated_at, youtube: s.youtube_id ? `https://youtu.be/${s.youtube_id}` : "", when: later ? "later" : "now", at: s.publish_at ? toIndia(s.publish_at) : "" }} state={{ status: s.status, at: s.publish_at }} {...await choices(lang)} editor={editor} /></>;
 }

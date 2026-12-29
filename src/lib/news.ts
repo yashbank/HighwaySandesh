@@ -2,13 +2,15 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connected } from "./env";
 import { arrange, DEFAULT_PLAN, parsePlan, type FrontPlan } from "./front";
+import { listIssues } from "./issues";
+import { NEWS_TAG } from "./news-tag";
 import { to, type Lang } from "./site-text";
 import { asReader } from "./supabase/server";
 
 // Everything readers see about stories comes from here. The database shows a
 // story only after its time, and each list is read again every minute, so a
 // scheduled story opens by itself.
-export const NEWS_TAG = "news";
+export { NEWS_TAG };
 const YEAR = 31_536_000;
 const COLUMNS = "id, kind, section_id, place_id, publish_at, updated_at, lead, breaking, title_hi, summary_hi, title_en, summary_en, english_checked, cover_url, cover_pos, cover_alt_hi, cover_alt_en, figure_hi, figure_en, figure_note_hi, figure_note_en, youtube_id, sections(name_hi, name_en), places(name_hi, name_en)";
 
@@ -76,8 +78,8 @@ export async function frontSource(lang: Lang): Promise<{ all: Story[]; plan: Fro
   };
 }
 export async function frontPage(lang: Lang) {
-  const { all, plan, alert } = await frontSource(lang);
-  return arrange(all, plan, alert);
+  const [{ all, plan, alert }, [paper]] = await Promise.all([frontSource(lang), listIssues(lang, 1)]);
+  return arrange(all, plan, alert, paper ?? null);
 }
 
 export const PAGE_SIZE = 18;

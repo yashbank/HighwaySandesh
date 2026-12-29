@@ -9,7 +9,7 @@ const eslintConfig = defineConfig([
   // Logos are small SVG files; story photos get resizing in step 2.
   { rules: { "@next/next/no-html-link-for-pages": "off", "@next/next/no-img-element": "off" } },
   // Override default ignores of eslint-config-next.
-  globalIgnores([
+  globalIgnores(["public/pdf/**", 
     // Default ignores of eslint-config-next:
     ".next/**",
     "out/**",

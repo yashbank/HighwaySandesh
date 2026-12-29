@@ -1,0 +1,34 @@
+.ep{position:fixed;inset:0;z-index:60;overflow:hidden;background:var(--deep);color:#fff;font:17px/1.5 var(--body),'Noto Sans Devanagari',sans-serif}
+.ep *,.ep *::before,.ep *::after{box-sizing:border-box}.ep button{font:inherit;color:inherit;cursor:pointer}.ep a{color:inherit;text-decoration:none}.ep p,.ep h1{margin:0}
+.ep :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.ep .r{font-family:var(--display),'Noto Serif Devanagari',serif;font-weight:var(--dw);text-wrap:balance}
+.ep .d{font-family:var(--head),'Noto Sans Devanagari',sans-serif;font-stretch:90%}
+.ep .ic{width:46px;height:46px;flex:none;padding:0;border-radius:50%;border:1px solid #8d8890;background:#111113;display:grid;place-items:center;transition:transform .2s,background .2s}.ep .ic:hover:not(:disabled){transform:translateY(-2px);background:#2b292e}.ep .ic:disabled{opacity:.4;cursor:default}.ep .ic.go,.ep .ic.go:hover:not(:disabled){background:var(--red);border-color:var(--red)}
+.ep .shelf{position:absolute;inset:0;overflow:auto;background:radial-gradient(900px 620px at 70% 42%,color-mix(in srgb,var(--red) 55%,var(--deep)),var(--deep) 62%)}
+.ep .topbar{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px 28px}.ep .topbar a{display:flex;align-items:center;gap:12px;min-height:46px}.ep .topbar img{height:50px;max-width:180px;object-fit:contain}
+.ep .duo{max-width:1240px;min-height:100%;margin:0 auto;padding:90px 28px 34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:30px 60px;align-items:center}
+.ep .start{min-height:62px;padding:0 40px;border:0;border-radius:31px;background:var(--gold);color:#141414!important;font-size:24px;font-weight:700}
+.ep .big{border:0;background:none;padding:20px 0;display:grid;place-items:center;perspective:1400px;width:100%}
+.ep .fold{position:relative;width:min(34vw,430px);aspect-ratio:var(--ar2);transform-style:preserve-3d;transform:rotateX(calc(34deg + var(--rx,0deg))) rotateY(var(--ry,0deg)) rotateZ(calc(-13deg + var(--ry,0deg)));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ep .fold i{position:absolute;inset:0;background-size:100% 200%;background-color:#f7f5f0;box-shadow:0 0 1px rgba(0,0,0,.6)}
+.ep .fold .under{background:#cfcabf;transform:translateZ(-20px);box-shadow:0 50px 70px rgba(0,0,0,.6)}
+.ep .fold .ed{inset:auto 0 0;height:20px;transform-origin:50% 100%;transform:rotateX(-90deg);background:repeating-linear-gradient(#fbfaf6 0 3px,#cfcabf 3px 5px)}
+.ep .fold .es{inset:0 0 0 auto;width:20px;transform-origin:100% 50%;transform:rotateY(90deg);background:repeating-linear-gradient(90deg,#fbfaf6 0 3px,#cfcabf 3px 5px)}
+.ep .past{display:flex;gap:18px;overflow-x:auto;padding:12px 4px 10px;margin:0;list-style:none}
+.ep .old{display:block;width:86px;text-align:center;font-size:15px;line-height:1.3;transition:transform .35s cubic-bezier(.2,.7,.2,1);transform:perspective(700px) rotateX(18deg)}.ep .old:hover,.ep .old:focus-visible{transform:perspective(700px) rotateX(0) translateY(-6px)}.ep .old img{display:block;width:86px;height:68px;object-fit:cover;object-position:top;margin-bottom:8px;background:#f7f5f0}.ep .old[aria-current] img{outline:3px solid var(--gold);outline-offset:2px}
+.ep .stage{position:absolute;inset:0 0 70px;overflow:auto;background:radial-gradient(1100px 720px at 50% 44%,#4c4a50,#1d1c20 78%)}
+.ep .zone{min-width:100%;min-height:100%;display:grid;place-items:center;padding:16px;width:max-content}
+.ep .book{position:relative;perspective:2600px;transition:translate .95s cubic-bezier(.45,.05,.3,1);user-select:none;-webkit-user-select:none}.ep .book.fit{cursor:grab;touch-action:pinch-zoom}.ep .book.fit:active{cursor:grabbing}.ep .book.near{cursor:move}
+.ep .pg{position:absolute;top:0;height:100%;box-shadow:0 18px 50px rgba(0,0,0,.45);background-color:#f7f5f0;background-size:100% 100%}.ep .pg img{width:100%;height:100%;display:block;pointer-events:none}
+.ep .pg::after{content:'';position:absolute;inset:0;pointer-events:none}.ep .pgL::after{background:linear-gradient(270deg,rgba(0,0,0,.24),transparent 7%)}.ep .pgR::after{background:linear-gradient(90deg,rgba(0,0,0,.24),transparent 7%)}
+.ep .leaf{position:absolute;top:0;height:100%;transform-style:preserve-3d;pointer-events:none}
+.ep .stp{position:absolute;top:0;height:100%;transform-origin:0 50%;transform-style:preserve-3d}
+.ep .fc{position:absolute;inset:0 -1px 0 0;backface-visibility:hidden;background-color:#efebe2}.ep .fc::after{content:'';position:absolute;inset:0;background:#120a06;opacity:var(--s,0)}.ep .bk{transform:rotateY(180deg)}
+.ep .half{position:absolute;left:0;top:0;width:100%;height:50%;background-size:100% 200%;background-color:#f7f5f0}
+.ep .flap{top:50%;background:none;transform-origin:50% 0;transform-style:preserve-3d;animation:ep-flap 1.15s cubic-bezier(.35,.05,.25,1) both}.ep .flap b{position:absolute;inset:0;backface-visibility:hidden;background-size:100% 200%;background-position:0 100%}.ep .flap b+b{transform:rotateX(180deg);background:#efebe2}
+@keyframes ep-flap{from{transform:rotateX(178deg)}70%{transform:rotateX(-9deg)}to{transform:rotateX(0)}}
+.ep .rise{position:absolute;top:0;height:100%;transform-style:preserve-3d;animation:ep-rise 1.15s cubic-bezier(.2,.7,.2,1) both}@keyframes ep-rise{from{transform:perspective(1600px) translateY(16%) rotateX(38deg) rotateZ(-8deg) scale(.72)}to{transform:perspective(1600px)}}
+.ep .tools{position:absolute;inset:auto 0 0;height:70px;display:flex;gap:12px;align-items:center;justify-content:center;padding:0 20px;background:#111113}.ep .tools .sp{flex:1}.ep .tools strong{min-width:104px;text-align:center;white-space:nowrap}
+@media (max-width:900px){.ep .duo{grid-template-columns:minmax(0,1fr);padding-top:84px;gap:16px}.ep .fold{width:min(64vw,380px)}.ep .words{order:2;text-align:center}.ep .past{justify-content:safe center}.ep .tools{gap:clamp(1px,1vw,8px);padding-inline:4px}.ep .tools .ic{width:44px;height:44px}.ep .tools strong{min-width:50px;font-size:18px!important}.ep .tools .sp,.ep .tools .wide{display:none}.ep .zone{padding:16px 10px}.ep .topbar{padding:12px 16px}}
+@media (prefers-reduced-motion:reduce){.ep *,.ep *::before,.ep *::after{animation:none!important;transition:none!important}}
+html[data-effects="soft"] .ep .fold{--rx:0deg!important;--ry:0deg!important}

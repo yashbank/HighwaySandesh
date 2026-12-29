@@ -18,7 +18,7 @@ export const imageType = (bytes: Uint8Array) => {
   return hit ? { type: hit[0], ext: hit[1] } : null;
 };
 
-export async function saveImage(folder: "logo" | "icon" | "photo", bytes: Uint8Array) {
+export async function saveImage(folder: "logo" | "icon" | "photo" | "epaper", bytes: Uint8Array) {
   const kind = imageType(bytes);
   if (!kind) return null;
   const blob = await put(`${folder}/file.${kind.ext}`, Buffer.from(bytes), {
