@@ -49,6 +49,7 @@ function word(raw: string): string {
     // After a round letter (पार्ट्स) or at the end (भगवान्) this sign is a
     // plain halant, else it is म्.
     if (ch === "÷" && (/[टठडढ]\u0001?$/.test(out) || (/[क-ह]$/.test(out) && !/[^.,)\-:;'"Ð?!Ó]/.test(text[i + 1] ?? "")))) { out = out.endsWith(REPH) ? out.slice(0, -2) + "र" + H + out.at(-2) + H : out + H; continue; }
+    if (ch === "'" && /\d$/.test(out)) { out += "%"; continue; } // 44' is printed as 44%.
     if (ch === "%" && !/[\d%]$/.test(out) && text.length > 1) { out += "त्न"; continue; }
     out += LETTERS[ch] ?? (KEEP.test(ch) ? ch : UNKNOWN);
   }
