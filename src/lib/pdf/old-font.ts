@@ -19,12 +19,13 @@ const LETTERS: Record<string, string> = {
   "à": "श्", "á": "ष", "c": "ष्", "â": "स", "S": "स्", "ã": "ह", "ÿ": "क्ष्", "˜": "त्र्", "™": "ज्ञ्", "Ÿ": "श्र्",
   "¥": "अ", "§": "इ", "©": "उ", "ª": "ऊ", "«": "ऋ", "°": "ए",
   "C": "ष्ट", "D": "ष्ठ", "E": "श्व", "Q": "क्त", "R": "क्र", "L": "रु", "M": "रू", "P": "क्क", "`": "क्व", "B": "क्च", "h": "द्ध", "g": "द्द", "f": "द्घ", "l": "द्य", "m": "द्व", "u": "ह्व", "d": "स्र", "p": "श्च",
+  "^": "ट्ट", "a": "ड्ड", "b": "ड्ढ", "F": "स्न", "N": "हृ", "Ê": "ज्", "k": "द्म", "t": "ह्ल", "±": "ह्म", "e": "द्ग", "”": "ज्ज्", "_": "क्क", "s": "ह्य", "j": "द्भ", "q": "ह्न", "Ä": "य्", "o": "श्", "i": "द्ब", "\\": "्र", "@": "ञ्च",
   "ó": "न्न्", "#": "प्त", "ā": "त्त्", "ž": "त्त्", "„": "ल्ल",
   "è": "ी", "é": "ु", "ê": "ू", "ë": "ृ", "ð": "े", "Ô": "े", "ñ": "ै", "ô": "ो", "õ": "ौ", "´": "ं", "¢": "ं", "¡": "ँ", "¸": NUKTA, "ý": "्र", "þ": "्र", "ò": "\u0945",
   "Ñ": ":", "Ð": "।", "Ò": "‘", "Ó": "’", "v": "1", "w": "2", "x": "3", "y": "4", "z": "5", "{": "6", "|": "7", "}": "8", "~": "9", "®": "0",
 };
 const SPACERS = new Set(["U", "¤", "ï"]);
-const KEEP = /[\s0-9.,\-–—/()?%'"!:;+=&*|<>]/;
+const KEEP = /[\s0-9.,\-–—/()?%'"!:;+=&*|<>$₹\[\]•●■❒]/;
 /** Marks a letter the table does not know, so a person can see and fix it. */
 export const UNKNOWN = "\u25a1";
 
@@ -33,8 +34,9 @@ const CLUSTER = `(?:${CONSONANT}${H})*${CONSONANT}`;
 const SIGNS = `[\u093e-\u094c]*[\u0901\u0902]?`;
 
 function word(raw: string): string {
-  // Plain capital letters are English typed in the Hindi font.
-  if (/^[A-Z]{2,}$/.test(raw)) return raw;
+  // English typed in the Hindi font. The digits still use the font's own codes.
+  if (/^[\x20-\x7e®]+$/.test(raw) && /[a-u]/.test(raw) && /[A-Za-z]{2}/.test(raw)) return raw;
+  if (/^[\x20-\x60{|}~v-z®]+$/.test(raw) && (/[A-Z]{2}/.test(raw) || /[A-Z][v-z{|}~®]|[v-z{|}~®][A-Z]/.test(raw))) return [...raw].map((ch) => (/[v-z{|}~®]/.test(ch) ? LETTERS[ch] : ch)).join("");
   const text = [...raw].filter((ch) => !SPACERS.has(ch)).join("");
   let out = "";
   for (let i = 0; i < text.length; i++) {
@@ -60,7 +62,7 @@ function word(raw: string): string {
     .replace(/([ंँ])([ा-ौ])/g, "$2$1")
     // The hook above a letter is an r spoken before it.
     .replace(new RegExp(`(${CLUSTER}${SIGNS})${REPH}([ंँ]?)`, "g"), `र${H}$1$2`).replaceAll(REPH, `र${H}`)
-    .replace(new RegExp(`${H}{2,}`, "g"), H).replace(/([ा-ौ])\1+/g, "$1").replace(/([ंँ])\1+/g, "$1");
+    .replace(/हृ(?=[ा-ौ])/g, "ह्र").replace(new RegExp(`${H}{2,}`, "g"), H).replace(/([ा-ौ])\1+/g, "$1").replace(/([ंँ])\1+/g, "$1");
 }
 
 /** True when the text looks like one of these old fonts, not like Hindi or English. */

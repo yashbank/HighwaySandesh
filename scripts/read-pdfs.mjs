@@ -22,3 +22,15 @@ for (const file of fs.readdirSync(folder).filter((f) => f.endsWith(".pdf"))) {
   console.log(file, "|", text.split("\n").filter((l) => /अंक|वर्ष ?-|\d{4} *मूल्य/.test(l)).slice(0, 2).join(" ~ ").slice(0, 150), "|", (text.match(/जयपुर, ?[^\n]{0,30}20\d\d/) ?? [""])[0], "|", words, "words", bad, "unsure");
 }
 for (const [k, v] of Object.entries(odd).sort((a, b) => b[1].n - a[1].n)) console.log(k, v.n, [...v.f].join(","), [...v.w].join("  "));
+
+// Spellings that cannot be right in Hindi, most common first.
+const strange = {};
+for (const file of fs.readdirSync(out).filter((f) => f.endsWith(".json"))) {
+  const { kind, pages } = JSON.parse(fs.readFileSync(path.join(out, file), "utf8"));
+  for (const p of pages) for (const i of p.items) if (kind[i.f]) for (const raw of i.s.split(/\s+/)) {
+    const w = convertOldFont(raw, kind[i.f] === "mac");
+    if (/^[\u0901-\u0903\u093c\u093e-\u094d]|[\u093e-\u094c\u0945]{2}|\u094d[\u093e-\u094c\u0901\u0902]|\u094d$|[\u0901\u0902]{2}|[अ-औ][\u093e-\u094d]|[\u0901\u0902][\u093e-\u094d]|\u0945(?!\u0902)/.test(w)) (strange[`${w} < ${raw}`] ??= 0, strange[`${w} < ${raw}`]++);
+  }
+}
+const list = Object.entries(strange).sort((a, b) => b[1] - a[1]);
+console.log("strange", list.reduce((n, x) => n + x[1], 0), list.length); console.log(list.slice(0, 220).map(([w, n]) => `${n} ${w}`).join(" ; "));
