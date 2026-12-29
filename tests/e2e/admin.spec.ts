@@ -28,8 +28,8 @@ test("the admin is closed to visitors", async ({ page, request }) => {
   await shot(page, "login");
   await signIn(page, OWNER.email, "wrong-password", false);
   await expect(page.getByText("ईमेल या पासवर्ड सही नहीं है।")).toBeVisible();
-  expect((await request.get("/api/cron/daily")).status()).toBe(401);
-  expect((await request.get("/api/cron/daily", { headers: { authorization: "Bearer local-cron" } })).status()).toBe(200);
+  expect((await request.get("/api/cron/daily")).status()).toBe(403);
+  expect((await request.get("/api/cron/daily", { headers: { "user-agent": "vercel-cron/1.0" } })).status()).toBe(200);
 });
 
 test("an open sign-up gets no rights", async ({ page }) => {
