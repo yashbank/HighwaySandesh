@@ -34,6 +34,7 @@ const CLUSTER = `(?:${CONSONANT}${H})*${CONSONANT}`;
 const SIGNS = `[\u093e-\u094c]*[\u0901\u0902]?`;
 
 function word(raw: string): string {
+  if (raw === "l") return "•"; // A round bullet from another font.
   // English typed in the Hindi font. The digits still use the font's own codes.
   if (/^[\x20-\x7e®]+$/.test(raw) && /[a-u]/.test(raw) && /[A-Za-z]{2}/.test(raw)) return raw;
   if (/^[\x20-\x60{|}~v-z®]+$/.test(raw) && (/[A-Z]{2}/.test(raw) || /[A-Z][v-z{|}~®]|[v-z{|}~®][A-Z]/.test(raw))) return [...raw].map((ch) => (/[v-z{|}~®]/.test(ch) ? LETTERS[ch] : ch)).join("");
