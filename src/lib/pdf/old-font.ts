@@ -45,11 +45,14 @@ function word(raw: string): string {
     if (ch === "æ") { out = out.endsWith(H) ? out.slice(0, -1) : out + "ा"; continue; }
     if (ch === "ç") { out += SHORT_I; continue; }
     if (ch === "ü") { out += REPH; continue; }
-    // After a round letter this sign is a plain halant (पार्ट्स), else it is म्.
-    if (ch === "÷" && /[टठडढ]\u0001?$/.test(out)) { out = out.endsWith(REPH) ? out.slice(0, -1) + H + REPH : out + H; continue; }
+    // After a round letter (पार्ट्स) or at the end (भगवान्) this sign is a
+    // plain halant, else it is म्.
+    if (ch === "÷" && (/[टठडढ]\u0001?$/.test(out) ? text[i + 1] !== "Ø" : /[क-ह]$/.test(out) && !/[^.,)\-:;'"Ð?!Ó]/.test(text[i + 1] ?? ""))) { out = out.endsWith(REPH) ? out.slice(0, -1) + H + REPH : out + H; continue; }
     out += LETTERS[ch] ?? (KEEP.test(ch) ? ch : UNKNOWN);
   }
   return out
+    // A dot typed before its vowel sign belongs after it.
+    .replace(/([ंँ]+)([ा-ौ\u0001]+)/g, "$2$1")
     // Vowels that are drawn in two parts.
     .replace(/इ\u0001/g, "ई").replace(/एे/g, "ऐ").replace(/ए\u0945/g, "ऍ")
     .replace(/अा\u0945/g, "ऑ").replace(/अाे|अो/g, "ओ").replace(/अाै|अौ/g, "औ").replace(/अा/g, "आ")
@@ -59,10 +62,11 @@ function word(raw: string): string {
     .replace(new RegExp(`([ा-ौंँ]+)${NUKTA}`, "g"), `${NUKTA}$1`).replace(new RegExp(`([^कखगजडढफ])${NUKTA}`, "g"), "$1").replace(new RegExp(`${NUKTA}{2,}`, "g"), NUKTA)
     // The short i is drawn before its letters and spoken after them.
     .replace(new RegExp(`${SHORT_I}(${CLUSTER}(?:${H}र)?)`, "g"), "$1ि").replaceAll(SHORT_I, "ि")
-    .replace(/([ंँ])([ा-ौ])/g, "$2$1")
+    // Typed one letter late (शक्षिा): the short i goes to the letter before.
+    .replace(new RegExp(`(${CONSONANT})(${CLUSTER})ि(?=[ाुूेैोौ])`, "g"), "$1ि$2").replace(/([ीेैोौ])ि/g, "$1")
     // The hook above a letter is an r spoken before it.
     .replace(new RegExp(`(${CLUSTER}${SIGNS})${REPH}([ंँ]?)`, "g"), `र${H}$1$2`).replaceAll(REPH, `र${H}`)
-    .replace(/हृ(?=[ा-ौ])/g, "ह्र").replace(new RegExp(`${H}{2,}`, "g"), H).replace(/([ा-ौ])\1+/g, "$1").replace(/([ंँ])\1+/g, "$1");
+    .replace(/हृ(?=[ा-ौ])/g, "ह्र").replace(new RegExp(`${H}{2,}`, "g"), H).replace(new RegExp(`${H}(?=[ा-ौ])`, "g"), "").replace(/([ा-ौ])\1+/g, "$1").replace(/([ंँ])\1+/g, "$1");
 }
 
 /** True when the text looks like one of these old fonts, not like Hindi or English. */

@@ -34,3 +34,10 @@ for (const file of fs.readdirSync(out).filter((f) => f.endsWith(".json"))) {
 }
 const list = Object.entries(strange).sort((a, b) => b[1] - a[1]);
 console.log("strange", list.reduce((n, x) => n + x[1], 0), list.length); console.log(list.slice(0, 220).map(([w, n]) => `${n} ${w}`).join(" ; "));
+
+const seen = {};
+for (const file of fs.readdirSync(out).filter((f) => f.endsWith(".json"))) {
+  const { kind, pages } = JSON.parse(fs.readFileSync(path.join(out, file), "utf8"));
+  for (const p of pages) for (const i of p.items) if (kind[i.f]) for (const raw of i.s.split(/\s+/)) for (const ch of new Set(raw)) { const k = `${kind[i.f]} ${ch}`; const e = (seen[k] ??= { n: 0, w: new Set() }); e.n++; if (e.w.size < 9) e.w.add(convertOldFont(raw, kind[i.f] === "mac")); }
+}
+console.log("letters"); for (const [k, e] of Object.entries(seen).sort((a, b) => a[1].n - b[1].n)) if (e.n < 700) console.log(k, e.n, [...e.w].join(" "));
