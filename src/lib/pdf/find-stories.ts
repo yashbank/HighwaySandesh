@@ -113,7 +113,10 @@ const sectionOf = (all: Banner[], area: Box): Found["section"] => all.filter(({ 
 function compose(head: Line[], cols: Column[], size: number, photo: Box | null, box: Box, section: Found["section"]): Found {
   const real = head.filter((l) => !BANNER.test(l.t)), big = Math.max(0, ...real.map((l) => l.s)), main = real.filter((l) => l.s >= big * 0.72), rest = real.filter((l) => l.s < big * 0.72);
   const body = paragraphs(cols, size).join("\n\n"), title = headText(main), sub = headText(rest);
-  return { section, box, title: (title || opening(body)).slice(0, 300), summary: (sub.length > 25 ? sub : opening(body)).slice(0, 600), body, photo, english: isEnglish(body || title) };
+  // Some health and market stories sit outside their own page. Many such words give them away.
+  const many = (words: RegExp, least: number) => ((`${title} ${body}`.match(words)?.length ?? 0) >= least);
+  const topic = section !== "rajasthan" ? section : many(/त्वचा|स्किन|इंफेक्शन|लक्षण|डाइट|विटामिन|पोषक|सेहत|बीमारी|एलर्जी|फायदेमंद|रैश|घरेलू|हेल्दी|\b(skin|diet|symptoms?|vitamins?|disease|healthy|infections?)\b/gi, 7) ? "health" : many(/सेंसेक्स|निफ्टी|शेयर बाजार|निवेशक|राजस्व|तिमाही|यूजर्स|लॉन्च|मुनाफा/g, 5) ? "market" : section;
+  return { section: topic, box, title: (title || opening(body)).slice(0, 300), summary: (sub.length > 25 ? sub : opening(body)).slice(0, 600), body, photo, english: isEnglish(body || title) };
 }
 
 const isHead = (l: Line, size: number) => l.s >= size * 1.4 || (l.s >= size * 1.12 && l.b >= l.t.length - 1);
