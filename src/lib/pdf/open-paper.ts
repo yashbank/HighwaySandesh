@@ -9,6 +9,8 @@ export type Picture = { big: Blob; small: Blob; w: number; h: number };
 export type Paper = { mast: ReturnType<typeof mastHead>; count: number; hidden: number; page(n: number): Promise<{ picture: Picture; text: PageText }>; close(): void };
 
 const BIG = 2000, SMALL = 1000, MOST = 1_700_000;
+// This way of drawing keeps going when the person looks at another tab.
+const QUICK = "print";
 export class NotAPaper extends Error {}
 
 const canvasOf = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = Math.round(w); c.height = Math.round(h); return c; };
@@ -52,7 +54,7 @@ export async function openPaper(file: File): Promise<Paper> {
   const edge = { l: 1, t: 1, r: 0, b: 0 };
   for (let n = 1; n <= doc.numPages; n++) {
     const page = await doc.getPage(n), view = page.getViewport({ scale: 500 / raw[n - 1].w }), c = canvasOf(view.width, view.height), g = c.getContext("2d", { willReadFrequently: true })!;
-    await page.render({ canvas: c, canvasContext: g, viewport: view }).promise;
+    await page.render({ canvas: c, canvasContext: g, viewport: view, intent: QUICK }).promise;
     const { data, width, height } = g.getImageData(0, 0, c.width, c.height), dark = (x: number, y: number) => { const i = (y * width + x) * 4; return data[i] + data[i + 1] + data[i + 2] < 690; };
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (dark(x, y)) { edge.l = Math.min(edge.l, x / width); edge.r = Math.max(edge.r, (x + 1) / width); edge.t = Math.min(edge.t, y / height); edge.b = Math.max(edge.b, (y + 1) / height); }
   }
@@ -73,7 +75,7 @@ export async function openPaper(file: File): Promise<Paper> {
     async page(n) {
       const page = await doc.getPage(n), p = raw[n - 1], scale = BIG / ((right - left) * p.w), view = page.getViewport({ scale, offsetX: -left * p.w * scale, offsetY: -top * p.h * scale });
       const c = canvasOf(BIG, (bottom - top) * p.h * scale);
-      await page.render({ canvas: c, viewport: view }).promise;
+      await page.render({ canvas: c, viewport: view, intent: QUICK }).promise;
       const { hide, ...text } = texts[n - 1];
       cover(c, hide);
       return { picture: await pictures(c), text };
