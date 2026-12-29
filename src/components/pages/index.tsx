@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { PhotoCard } from "@/components/site/Cards";
+import { CountView } from "@/components/site/CountView";
 import { FrontPage } from "@/components/site/FrontPage";
 import { Icon } from "@/components/site/Icon";
 import { MoreStories } from "@/components/site/MoreStories";
@@ -11,7 +12,7 @@ import { Shell } from "@/components/site/Shell";
 import { ReadingRoad, StoryTools } from "@/components/site/StoryTools";
 import { YouTubeBox } from "@/components/site/YouTubeBox";
 import { LAUNCHED, SITE_URL } from "@/lib/env";
-import { allLinks, frontPage, listStories, oneStory, PAGE_SIZE, searchStories, topics, type ListFilter, type Story } from "@/lib/news";
+import { allLinks, frontPage, infoPages, listStories, oneStory, PAGE_SIZE, searchStories, topics, type ListFilter, type Story } from "@/lib/news";
 import { langOf, siteText, to, type Lang } from "@/lib/site-text";
 import { liveTheme } from "@/lib/theme/live";
 import { logoOf } from "@/lib/theme/settings";
@@ -19,8 +20,8 @@ import { logoOf } from "@/lib/theme/settings";
 // Hindi pages live at /, English pages at /en. Both use the pages below.
 
 async function Frame({ lang, path, children }: { lang: Lang; path: string; children: React.ReactNode }) {
-  const [theme, front] = await Promise.all([liveTheme(), frontPage(lang)]);
-  return <Shell lang={lang} path={path} logo={logoOf(theme).logo} soundAllowed={theme.sound} videos={front.videos.length > 0}>{children}</Shell>;
+  const [theme, front, pages] = await Promise.all([liveTheme(), frontPage(lang), infoPages(lang)]);
+  return <Shell lang={lang} path={path} logo={logoOf(theme).logo} soundAllowed={theme.sound} videos={front.videos.length > 0} pages={pages.map(({ id, title }) => ({ id, title }))}>{children}</Shell>;
 }
 
 const pageMeta = (lang: Lang, path: string, title: string, description?: string): Metadata => ({
@@ -74,6 +75,8 @@ export async function StoryPage({ lang, params }: { lang: Lang; params: SlugPara
           <div>
             {s.youtube ? <YouTubeBox id={s.youtube} title={s.title} img={s.img} label={t.play} /> : s.img && <figure style={{ margin: "0 0 28px" }}><img src={s.img} alt={s.alt} fetchPriority="high" style={{ display: "block", width: "100%", maxHeight: 560, objectFit: "cover", objectPosition: s.pos }} />{s.alt && <figcaption lang={hi} style={{ marginTop: 10, color: "var(--mut)", fontSize: 16 }}>{s.alt}</figcaption>}</figure>}
             <div className="text" lang={hi}>{s.body.map((p, i) => (p.head ? <h2 key={i} className="d">{p.text}</h2> : <p key={i}>{p.text}</p>))}</div>
+            {s.gallery.length > 0 && <section aria-label={t.photos} className="grid" style={{ marginTop: 12 }}>{s.gallery.map((g) => <a key={g} href={g} target="_blank" rel="noopener" className="ph"><img src={g} alt={s.title} loading="lazy" /></a>)}</section>}
+            <CountView id={s.id} />
           </div>
           <aside style={{ display: "flex", flexDirection: "column", gap: 28 }}>
             {s.figure && <div lang={hi} style={{ background: "var(--gold)", color: "#141414", padding: "26px 28px" }}><strong className="d" style={{ display: "block", fontSize: s.figure.length > 7 ? 48 : 72, lineHeight: 1.05, fontWeight: 800 }}>{s.figure}</strong>{s.figureNote && <span style={{ fontSize: 18 }}>{s.figureNote}</span>}</div>}
@@ -165,6 +168,25 @@ export const SavedPage = ({ lang }: { lang: Lang }) => (
     <div className="wrap" style={{ paddingBlock: "48px 72px" }}><div className="hd"><h1 className="r">{siteText(lang).savedPage}</h1></div><SavedList lang={lang} /></div>
   </Frame>
 );
+
+// Information pages ----------------------------------------------------------
+export const infoIds = async () => { const all = (await infoPages("hi")).map((p) => ({ id: p.id })); return all.length ? all : [{ id: "none" }]; };
+export async function infoMeta(lang: Lang, params: IdParams): Promise<Metadata> {
+  const { id } = await params, page = (await infoPages(lang)).find((p) => p.id === id);
+  return page ? pageMeta(lang, `/info/${id}`, page.title) : { title: siteText(lang).missing, robots: { index: false } };
+}
+export async function InfoPage({ lang, params }: { lang: Lang; params: IdParams }) {
+  const { id } = await params, page = (await infoPages(lang)).find((p) => p.id === id);
+  if (!page) notFound();
+  return (
+    <Frame lang={lang} path={`/info/${id}`}>
+      <div className="story"><h1 className="r">{page.title}</h1>
+        {page.sample && <p style={{ display: "inline-block", margin: "0 0 26px", padding: "8px 18px", background: "var(--gold)", color: "#141414", fontWeight: 600 }}>{siteText(lang).sample}</p>}
+        <div className="text">{page.body.map((p, i) => (p.head ? <h2 key={i} className="d">{p.text}</h2> : <p key={i}>{p.text}</p>))}</div>
+      </div>
+    </Frame>
+  );
+}
 
 export async function Missing({ lang }: { lang: Lang }) {
   const t = siteText(lang);

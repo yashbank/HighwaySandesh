@@ -20,6 +20,7 @@ export const siteText = (lang: Lang) => {
     listen: x("खबर सुनें", "Listen"), stop: x("आवाज रोकें", "Stop"), whatsapp: x("WhatsApp पर भेजें", "Share on WhatsApp"), save: x("सहेजें", "Save"), saved: x("सहेजा गया", "Saved"), savedPage: x("सहेजी हुई खबरें", "Saved stories"), savedNone: x("आपने अभी कोई खबर नहीं सहेजी है। खबर खोलकर “सहेजें” दबाएं।", "You have not saved any stories yet. Open a story and press Save."),
     more: x("और खबरें", "More stories"), loading: x("खबरें आ रही हैं…", "Loading stories…"), failed: x("खबरें नहीं खुलीं। फिर कोशिश करें।", "Stories did not load. Try again."), none: x("यहां अभी कोई खबर नहीं है।", "There are no stories here yet."), soon: x("खबरें जल्द आएंगी।", "Stories are coming soon."),
     onlyHindi: x("", "This story is available in Hindi only for now."),
+    info: x("जानकारी", "Information"), sample: x("यह नमूना लेख है। अंतिम लेख की पुष्टि अभी बाकी है।", "This is sample text. The final text is not confirmed yet."), photos: x("और तस्वीरें", "More photos"),
     search: x("खोजें", "Search"), searchHint: x("खबर, शहर या विषय लिखें", "Type a story, city or topic"), searchStart: x("ऊपर लिखें और खोजें।", "Type above to search."), notFound: x("इस नाम से कोई खबर नहीं मिली। कम शब्दों में खोजकर देखें।", "No story matches. Try fewer words."),
     found: (n: number) => x(n === 1 ? "1 खबर मिली" : `${n} खबरें मिलीं`, n === 1 ? "1 story found" : `${n} stories found`),
     missing: x("यह पेज नहीं मिला", "This page could not be found"), goHome: x("होम पर जाएं", "Go to the front page"),

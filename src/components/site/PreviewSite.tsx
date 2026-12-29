@@ -1,21 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { arrange, frontSchema, type FrontPlan } from "@/lib/front";
+import type { Story, Topic } from "@/lib/news";
+import { isLang, type Lang } from "@/lib/site-text";
 import { DEFAULT_THEME, logoOf, parseTheme, themeAttributes } from "@/lib/theme/settings";
 import { FrontPage } from "./FrontPage";
-import type { Front, Topic } from "@/lib/news";
-import type { Lang } from "@/lib/site-text";
 import { Shell } from "./Shell";
 
-/** Shows the site inside the Theme page. It listens only to our own admin page. */
-export function PreviewSite({ sets }: { sets: Record<Lang, { data: Front; places: Topic[] }> }) {
+type Source = { all: Story[]; plan: FrontPlan; alert: string; places: Topic[] };
+
+/** Shows the site inside the Theme and Front page editors. It listens only to our own admin page. */
+export function PreviewSite({ sets }: { sets: Record<Lang, Source> }) {
   const [theme, setTheme] = useState(DEFAULT_THEME);
   const [lang, setLang] = useState<Lang>("hi");
+  const [draft, setDraft] = useState<{ plan: FrontPlan; leads: number[] } | null>(null);
   useEffect(() => {
     const receive = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== window.parent || e.data?.type !== "hs-theme") return;
       setTheme(parseTheme(e.data.theme));
-      setLang(e.data.lang === "en" ? "en" : "hi");
+      setLang(isLang(e.data.lang) ? e.data.lang : "hi");
+      const plan = frontSchema.safeParse(e.data.plan);
+      if (plan.success && Array.isArray(e.data.leads)) setDraft({ plan: plan.data, leads: e.data.leads.map(Number) });
     };
     addEventListener("message", receive);
     window.parent.postMessage({ type: "hs-ready" }, location.origin);
@@ -26,6 +32,15 @@ export function PreviewSite({ sets }: { sets: Record<Lang, { data: Front; places
     Object.entries(data).forEach(([k, v]) => root.setAttribute(k, v));
     Object.entries(style).forEach(([k, v]) => root.style.setProperty(k, String(v)));
   }, [theme]);
+  const set = sets[lang];
+  const data = useMemo(() => {
+    if (!draft) return arrange(set.all, set.plan, set.alert);
+    return arrange(set.all.map((s) => { const at = draft.leads.indexOf(s.id); return { ...s, lead: at < 0 ? null : at + 1 }; }), draft.plan, set.alert);
+  }, [set, draft]);
   // Links inside the preview must not leave it.
-  return <div onClickCapture={(e) => { const a = (e.target as HTMLElement).closest("a"); if (a && !a.getAttribute("href")?.startsWith("#")) e.preventDefault(); }}><Shell key={lang + theme.effects} lang={lang} path="/" logo={logoOf(theme).logo} soundAllowed={theme.sound} videos={sets[lang].data.videos.length > 0}><FrontPage lang={lang} {...sets[lang]} /></Shell></div>;
+  return (
+    <div onClickCapture={(e) => { const a = (e.target as HTMLElement).closest("a"); if (a && !a.getAttribute("href")?.startsWith("#")) e.preventDefault(); }}>
+      <Shell key={lang + theme.effects} lang={lang} path="/" logo={logoOf(theme).logo} soundAllowed={theme.sound} videos={data.videos.length > 0} pages={[]}><FrontPage key={data.leads.map((s) => s.id).join()} lang={lang} data={data} places={set.places} /></Shell>
+    </div>
+  );
 }

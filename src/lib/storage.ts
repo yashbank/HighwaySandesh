@@ -1,7 +1,10 @@
 import "server-only";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 
 export const MAX_LOGO_BYTES = 1_000_000;
+export const MAX_PHOTO_BYTES = 1_800_000;
+/** The space planned for this client. Nothing stops at this size; it is a warning line. */
+export const PLANNED_BYTES = 10 * 1024 ** 3;
 
 const SIGNATURES: [type: string, ext: string, test: (b: Uint8Array) => boolean][] = [
   ["image/png", "png", (b) => b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47],
@@ -15,7 +18,7 @@ export const imageType = (bytes: Uint8Array) => {
   return hit ? { type: hit[0], ext: hit[1] } : null;
 };
 
-export async function saveImage(folder: "logo" | "icon", bytes: Uint8Array) {
+export async function saveImage(folder: "logo" | "icon" | "photo", bytes: Uint8Array) {
   const kind = imageType(bytes);
   if (!kind) return null;
   const blob = await put(`${folder}/file.${kind.ext}`, Buffer.from(bytes), {
@@ -23,3 +26,5 @@ export async function saveImage(folder: "logo" | "icon", bytes: Uint8Array) {
   });
   return { url: blob.url, type: kind.type };
 }
+
+export const removeFiles = (urls: string[]) => del(urls);

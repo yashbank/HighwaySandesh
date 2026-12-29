@@ -9,13 +9,13 @@ import { play } from "./sound";
 import { YouTube } from "./YouTube";
 
 /** The turning row of videos. The middle one plays in place. */
-export function VideoFlow({ lang, videos }: { lang: Lang; videos: Story[] }) {
+export function VideoFlow({ lang, title, videos }: { lang: Lang; title: string; videos: Story[] }) {
   const t = siteText(lang), many = videos.length, [at, setAt] = useState(0), [playing, setPlaying] = useState(false);
   const go = (k: number) => { play("tick"); setPlaying(false); setAt((k + many) % many); };
   return (
     <section id="video" style={{ background: "var(--deep)", color: "#fff", overflow: "hidden" }}>
       <div className="wrap" style={{ paddingBlock: "66px 54px" }}>
-        <div className="hd"><h2 className="r"><Link href={to(lang, "/videos")}>{t.video}</Link></h2>
+        <div className="hd"><h2 className="r"><Link href={to(lang, "/videos")}>{title}</Link></h2>
           {many > 1 && <div style={{ display: "flex", gap: 10 }}><button type="button" className="ic" onClick={() => go(at - 1)} aria-label={t.prev}><Icon name="back" /></button><button type="button" className="ic" onClick={() => go(at + 1)} aria-label={t.next}><Icon name="forward" /></button></div>}
         </div>
         <div className="flow">

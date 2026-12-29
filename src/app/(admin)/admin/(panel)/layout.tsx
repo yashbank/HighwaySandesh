@@ -16,7 +16,10 @@ export default async function PanelLayout({ children }: { children: React.ReactN
         <img src={logo} alt={x("हाईवे संदेश", "Highway Sandesh")} style={{ width: 176, height: 60, objectFit: "contain", objectPosition: "left" }} />
         <SideNav label={x("मेन्यू", "Menu")} items={[
           { href: "/admin", label: x("होम", "Home"), icon: "home" },
-          ...(owner ? [{ href: "/admin/theme", label: x("वेबसाइट का रूप", "Theme"), icon: "theme" as const }, { href: "/admin/team", label: x("टीम", "Team"), icon: "team" as const }] : []),
+          { href: "/admin/stories/new", label: x("नई खबर", "New story"), icon: "plus" },
+          { href: "/admin/stories", label: x("सभी खबरें", "All stories"), icon: "news" },
+          ...(owner || staff.role === "editor" ? [{ href: "/admin/front", label: x("पहला पेज", "Front page"), icon: "front" as const }, { href: "/admin/storage", label: x("स्टोरेज", "Storage"), icon: "store" as const }] : []),
+          ...(owner ? [{ href: "/admin/pages", label: x("जानकारी पेज", "Info pages"), icon: "info" as const }, { href: "/admin/theme", label: x("वेबसाइट का रूप", "Theme"), icon: "theme" as const }, { href: "/admin/team", label: x("टीम", "Team"), icon: "team" as const }] : []),
         ]} />
         <div className="grow" style={{ marginTop: "auto" }}><strong style={{ display: "block" }}>{staff.name || staff.email}</strong><span style={{ color: "#c9c5bd" }}>{roleName(lang, staff.role)}</span></div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

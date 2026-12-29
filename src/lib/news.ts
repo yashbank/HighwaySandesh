@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { connected } from "./env";
+import { arrange, DEFAULT_PLAN, parsePlan, type FrontPlan } from "./front";
 import { to, type Lang } from "./site-text";
 import { asReader } from "./supabase/server";
 
@@ -23,7 +24,11 @@ export type Story = {
   /** False on the English site when only the Hindi text is ready. */
   translated: boolean;
 };
-export type FullStory = Story & { body: { head: boolean; text: string }[]; updated: string };
+export type FullStory = Story & { gallery: string[]; body: Paragraph[]; updated: string };
+
+type Paragraph = { head: boolean; text: string };
+/** Paragraphs are split by an empty line. "## " starts a small heading. */
+const paragraphs = (text: string): Paragraph[] => text.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean).map((p) => ({ head: p.startsWith("## "), text: p.replace(/^## /, "") }));
 
 /** Story links read "12-gem-show-opens". Only the number matters. */
 export const slugOf = (r: { id: number; title_en: string }) => {
@@ -52,22 +57,27 @@ function orThrow<T>(result: { data: unknown; error: { message: string } | null }
 
 const live = (revalidate: number) => { cacheTag(NEWS_TAG); cacheLife({ stale: 60, revalidate, expire: YEAR }); };
 
-export type Front = { leads: Story[]; ticker: Story[]; rajasthan: Story[]; videos: Story[]; market: Story[]; health: Story[]; editorial: Story | null };
-
-export async function frontPage(lang: Lang): Promise<Front> {
+/** The newest stories and the plan, before they are sorted into parts. */
+export async function frontSource(lang: Lang): Promise<{ all: Story[]; plan: FrontPlan; alert: string }> {
   "use cache";
   live(60);
-  const rows = connected ? orThrow<Row[]>(await asReader().from("stories").select(COLUMNS).order("publish_at", { ascending: false }).order("id", { ascending: false }).limit(120), []) : [];
-  const all = rows.map((r) => show(r, lang)), stories = all.filter((s) => s.kind === "story"), pictured = stories.filter((s) => s.img && s.sectionId === "rajasthan");
-  const chosen = stories.filter((s) => s.lead && s.img).sort((a, b) => a.lead! - b.lead! || b.at.localeCompare(a.at)).slice(0, 5);
-  const leads = chosen.length ? chosen : pictured.slice(0, 4), shown = new Set(leads.slice(0, 3).map((s) => s.id));
-  const of = (id: string, most: number) => stories.filter((s) => s.sectionId === id).slice(0, most);
-  const breaking = all.filter((s) => s.breaking);
+  if (!connected) return { all: [], plan: DEFAULT_PLAN, alert: "" };
+  const db = asReader(), newest = { ascending: false };
+  const [rows, chosen, set] = await Promise.all([
+    db.from("stories").select(COLUMNS).order("publish_at", newest).order("id", newest).limit(120),
+    // Top stories and videos stay even when many newer stories follow.
+    db.from("stories").select(COLUMNS).or("lead.not.is.null,kind.eq.video").order("publish_at", newest).limit(20),
+    db.from("front_settings").select("settings, alert_hi, alert_en").maybeSingle(),
+  ]);
+  const all = [...orThrow<Row[]>(rows, []), ...orThrow<Row[]>(chosen, [])], row = orThrow<{ settings: unknown; alert_hi: string; alert_en: string } | null>(set, null);
   return {
-    leads, ticker: (breaking.length ? breaking : all).slice(0, 10),
-    rajasthan: of("rajasthan", 40).filter((s) => !shown.has(s.id)), videos: all.filter((s) => s.kind === "video").slice(0, 7),
-    market: of("market", 6), health: of("health", 4), editorial: of("editorial", 1)[0] ?? null,
+    all: all.filter((r, i) => all.findIndex((o) => o.id === r.id) === i).map((r) => show(r, lang)), plan: parsePlan(row?.settings),
+    alert: (lang === "en" ? row?.alert_en || row?.alert_hi : row?.alert_hi) ?? "",
   };
+}
+export async function frontPage(lang: Lang) {
+  const { all, plan, alert } = await frontSource(lang);
+  return arrange(all, plan, alert);
 }
 
 export const PAGE_SIZE = 18;
@@ -88,12 +98,12 @@ export async function listStories(lang: Lang, filter: ListFilter, before?: { at:
 
 export async function oneStory(lang: Lang, id: number): Promise<FullStory | null> {
   "use cache";
-  live(300);
+  live(60);
   if (!connected) return null;
-  const r = orThrow<(Row & { body_hi: string; body_en: string }) | null>(await asReader().from("stories").select(`${COLUMNS}, body_hi, body_en`).eq("id", id).maybeSingle(), null);
+  const r = orThrow<(Row & { body_hi: string; body_en: string; gallery: string[] }) | null>(await asReader().from("stories").select(`${COLUMNS}, body_hi, body_en, gallery`).eq("id", id).maybeSingle(), null);
   if (!r) return null;
   const s = show(r, lang), text = lang === "en" && s.translated ? r.body_en : r.body_hi;
-  return { ...s, updated: r.updated_at, body: text.split(/\r?\n\s*\r?\n/).map((p) => p.trim()).filter(Boolean).map((p) => ({ head: p.startsWith("## "), text: p.replace(/^## /, "") })) };
+  return { ...s, gallery: r.gallery, updated: r.updated_at, body: paragraphs(text) };
 }
 
 export type Topic = { id: string; name: string };
@@ -114,6 +124,15 @@ export async function searchStories(lang: Lang, words: string): Promise<Story[]>
   const db = asReader(), ids = orThrow<{ id: number }[]>(await db.rpc("search_stories", { q }), []).map((r) => r.id);
   if (!ids.length) return [];
   return orThrow<Row[]>(await db.from("stories").select(COLUMNS).in("id", ids).order("publish_at", { ascending: false }).order("id", { ascending: false }), []).map((r) => show(r, lang));
+}
+
+export type InfoPage = { id: string; title: string; body: Paragraph[]; sample: boolean };
+export async function infoPages(lang: Lang): Promise<InfoPage[]> {
+  "use cache";
+  live(3600);
+  if (!connected) return [];
+  type P = { id: string; title_hi: string; title_en: string; body_hi: string; body_en: string; sample: boolean };
+  return orThrow<P[]>(await asReader().from("pages").select("id, title_hi, title_en, body_hi, body_en, sample").order("sort"), []).map((p) => ({ id: p.id, sample: p.sample, title: lang === "en" ? p.title_en : p.title_hi, body: paragraphs((lang === "en" && p.body_en) || p.body_hi) }));
 }
 
 /** Every address on the site, for search engines. */

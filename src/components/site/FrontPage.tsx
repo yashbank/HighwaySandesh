@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { Front, Topic } from "@/lib/news";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { partName, type Front, type Part } from "@/lib/front";
+import type { Topic } from "@/lib/news";
 import { langOf, siteText, to, type Lang } from "@/lib/site-text";
 import { PhotoCard } from "./Cards";
 import { Icon } from "./Icon";
@@ -26,12 +27,10 @@ export function FrontPage({ lang, data, places }: { lang: Lang; data: Front; pla
     return () => seen.disconnect();
   }, [city]);
 
-  return (
-    <div ref={page}>
-      {data.leads.length ? <Hero lang={lang} data={data} /> : <div className="wrap" style={{ paddingBlock: 120, textAlign: "center" }}><p className="r" style={{ fontSize: 40 }}>{t.soon}</p></div>}
-
-      {data.rajasthan.length > 0 && <section id="raj"><div className="wrap" style={{ paddingBlock: 72 }}>
-        <div className="hd"><h2 className="r"><Link href={to(lang, "/section/rajasthan")}>{t.rajasthan}</Link></h2>
+  const name = (p: Part) => partName(lang, p, data.plan);
+  const parts: Record<Part, ReactNode> = {
+    rajasthan: data.rajasthan.length > 0 && <section id="raj"><div className="wrap" style={{ paddingBlock: 72 }}>
+        <div className="hd"><h2 className="r"><Link href={to(lang, "/section/rajasthan")}>{name("rajasthan")}</Link></h2>
           {cities.length > 1 && <div className="pills">{[{ id: "", name: t.all }, ...cities].map((c) => <button key={c.id} type="button" className="pill" aria-pressed={c.id === city} onClick={() => { play("tick"); setCity(c.id); }}>{c.name}</button>)}</div>}
         </div>
         <div className="bento" key={city}>
@@ -49,45 +48,46 @@ export function FrontPage({ lang, data, places }: { lang: Lang; data: Front; pla
             {brief.map((s) => <Link key={s.id} href={s.href} style={{ display: "flex", gap: 18, alignItems: "baseline", padding: "15px 0", borderBottom: "1px solid var(--line)" }}><span style={{ flex: "none", width: 76, color: "var(--redt)", fontWeight: 600 }}>{s.label}</span><h3 className="d link" lang={langOf(s)} style={{ fontSize: 23, lineHeight: 1.3, fontWeight: 600 }}>{s.title}</h3></Link>)}
           </div>}
         </div>
-      </div></section>}
-
-      {data.videos.length > 0 && <VideoFlow lang={lang} videos={data.videos} />}
-
-      <section id="epaper" style={{ background: "var(--soft)", overflow: "hidden" }}
+      </div></section>,
+    video: data.videos.length > 0 && <VideoFlow lang={lang} title={name("video")} videos={data.videos} />,
+    epaper: <section id="epaper" style={{ background: "var(--soft)", overflow: "hidden" }}
         onPointerMove={(e) => { const el = e.currentTarget.querySelector<HTMLElement>(".np"); if (!el || still()) return; const [x, y] = pointer(e); el.style.setProperty("--ry", `${(x * 44).toFixed(1)}deg`); el.style.setProperty("--rx", `${(y * -22).toFixed(1)}deg`); }}>
         <div className="wrap two" style={{ paddingBlock: 80, display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 50, alignItems: "center" }}>
           <div>
-            <h2 className="r" style={{ fontSize: "clamp(40px, 5.2vw, 78px)", lineHeight: 1.14 }}>{t.paperHead}</h2>
+            <h2 className="r" style={{ fontSize: "clamp(40px, 5.2vw, 78px)", lineHeight: 1.14 }}>{name("epaper")}</h2>
             <p style={{ margin: "18px 0 28px", fontSize: 21, maxWidth: 520 }}>{t.paperText}</p>
             <span className="d" style={{ display: "inline-flex", alignItems: "center", minHeight: 58, padding: "0 28px", border: "1px solid var(--ink)", fontSize: 20, borderRadius: 29 }}>{t.paperSoon}</span>
           </div>
           <div style={{ display: "grid", placeItems: "center", perspective: 1400, padding: "20px 0" }}><div className="np"><img src="/sample/page1.jpg" alt="" loading="lazy" /></div></div>
         </div>
-      </section>
-
-      {data.market.length > 0 && <section id="market"><div className="wrap" style={{ paddingBlock: 72 }}>
-        <div className="hd"><h2 className="r"><Link href={to(lang, "/section/market")}>{t.market}</Link></h2></div>
+      </section>,
+    market: data.market.length > 0 && <section id="market"><div className="wrap" style={{ paddingBlock: 72 }}>
+        <div className="hd"><h2 className="r"><Link href={to(lang, "/section/market")}>{name("market")}</Link></h2></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(300px, 100%), 1fr))", gap: "0 40px" }}>
           {data.market.map((s) => <Link key={s.id} className="rv" href={s.href} lang={langOf(s)} style={{ display: "block", borderTop: "5px solid var(--gold)", padding: "20px 0 26px" }}><span className="r" style={{ display: "block", fontSize: "clamp(46px, 4.4vw, 74px)", lineHeight: 1.15, color: "var(--redt)" }}>{s.figure || t.fresh}</span><h3 className="d link" style={{ fontSize: 26, lineHeight: 1.28, fontWeight: 700, margin: "8px 0" }}>{s.title}</h3><span style={{ color: "var(--mut)" }}>{s.sub}</span></Link>)}
         </div>
-      </div></section>}
-
-      {data.health.length > 0 && <section id="health" style={{ background: "var(--soft)" }}><div className="wrap" style={{ paddingBlock: 72 }}>
-        <div className="hd"><h2 className="r"><Link href={to(lang, "/section/health")}>{t.healthFull}</Link></h2></div>
+      </div></section>,
+    health: data.health.length > 0 && <section id="health" style={{ background: "var(--soft)" }}><div className="wrap" style={{ paddingBlock: 72 }}>
+        <div className="hd"><h2 className="r"><Link href={to(lang, "/section/health")}>{name("health")}</Link></h2></div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(340px, 100%), 1fr))", gap: 28 }}>
           {data.health.map((s) => <Link key={s.id} className="card wide tilt rv" href={s.href} lang={langOf(s)} {...tilt}>{s.img && <span className="ph"><img src={s.img} alt={s.alt} loading="lazy" style={{ objectPosition: s.pos }} /></span>}<span className="pop tx"><h3 className="d link">{s.title}</h3><span className="mu">{s.sub}</span></span></Link>)}
         </div>
-      </div></section>}
-
-      {data.editorial && <section id="editorial"><div className="wrap rv" lang={langOf(data.editorial)} style={{ paddingBlock: 80, display: "flex", flexWrap: "wrap", gap: "40px 64px", alignItems: "center" }}>
+      </div></section>,
+    editorial: data.editorial && <section id="editorial"><div className="wrap rv" lang={langOf(data.editorial)} style={{ paddingBlock: 80, display: "flex", flexWrap: "wrap", gap: "40px 64px", alignItems: "center" }}>
         {data.editorial.img && <img src={data.editorial.img} alt={data.editorial.alt} loading="lazy" style={{ width: 250, height: 312, objectFit: "cover", objectPosition: data.editorial.pos, border: "8px solid var(--soft)" }} />}
-        <div style={{ flex: "1 1 min(420px, 100%)" }}><p className="d" style={{ color: "var(--redt)", fontSize: 23, fontWeight: 700 }}><Link href={to(lang, "/section/editorial")}>{t.editorial}</Link></p><h2 className="r" style={{ fontSize: "clamp(42px, 5.4vw, 80px)", lineHeight: 1.14, margin: "4px 0 16px" }}><Link className="link" href={data.editorial.href}>{data.editorial.title}</Link></h2><p style={{ margin: "0 0 16px", fontSize: 21, maxWidth: 760 }}>{data.editorial.sub}</p><strong>{t.editor}</strong></div>
-      </div></section>}
-
-      <section id="notice"><div className="wrap" style={{ paddingBlock: "20px 72px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 24 }}>
-        <div style={{ background: "var(--night)", color: "#fff", padding: 34 }}><h2 className="r" style={{ fontSize: 34, lineHeight: 1.2 }}>{t.notice}</h2><p style={{ margin: "8px 0 20px", color: "#d9d5cd" }}>{t.noticeText}</p><a href="https://wa.me/919251439001" style={{ display: "inline-flex", alignItems: "center", minHeight: 50, padding: "0 28px", background: "var(--gold)", color: "#141414", fontWeight: 700, borderRadius: 25 }}>WhatsApp 9251439001</a></div>
+        <div style={{ flex: "1 1 min(420px, 100%)" }}><p className="d" style={{ color: "var(--redt)", fontSize: 23, fontWeight: 700 }}><Link href={to(lang, "/section/editorial")}>{name("editorial")}</Link></p><h2 className="r" style={{ fontSize: "clamp(42px, 5.4vw, 80px)", lineHeight: 1.14, margin: "4px 0 16px" }}><Link className="link" href={data.editorial.href}>{data.editorial.title}</Link></h2><p style={{ margin: "0 0 16px", fontSize: 21, maxWidth: 760 }}>{data.editorial.sub}</p><strong>{t.editor}</strong></div>
+      </div></section>,
+    notice: <section id="notice"><div className="wrap" style={{ paddingBlock: "20px 72px", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(320px, 100%), 1fr))", gap: 24 }}>
+        <div style={{ background: "var(--night)", color: "#fff", padding: 34 }}><h2 className="r" style={{ fontSize: 34, lineHeight: 1.2 }}>{name("notice")}</h2><p style={{ margin: "8px 0 20px", color: "#d9d5cd" }}>{t.noticeText}</p><a href="https://wa.me/919251439001" style={{ display: "inline-flex", alignItems: "center", minHeight: 50, padding: "0 28px", background: "var(--gold)", color: "#141414", fontWeight: 700, borderRadius: 25 }}>WhatsApp 9251439001</a></div>
         <div style={{ border: "2px dashed var(--mut)", minHeight: 190, display: "grid", placeItems: "center", padding: 20 }}><span className="d" style={{ fontSize: 24, fontWeight: 600 }}>{t.ad}</span></div>
-      </div></section>
+      </div></section>,
+  };
+
+  return (
+    <div ref={page}>
+      {data.leads.length ? <Hero lang={lang} data={data} /> : <div className="wrap" style={{ paddingBlock: 120, textAlign: "center" }}><p className="r" style={{ fontSize: 40 }}>{t.soon}</p></div>}
+
+      {data.plan.order.filter((p) => !data.plan.off.includes(p)).map((p) => <Fragment key={p}>{parts[p]}</Fragment>)}
     </div>
   );
 }
@@ -147,9 +147,9 @@ function Hero({ lang, data }: { lang: Lang; data: Front }) {
         </div>
       </section>
       <section aria-label={t.latest} style={{ display: "flex", overflow: "hidden", background: "var(--gold)", color: "#141414" }}>
-        <strong className="d" style={{ flex: "none", background: "var(--red)", color: "#fff", padding: "13px 24px", fontSize: 20, zIndex: 1 }}>{data.ticker.some((s) => s.breaking) ? t.breaking : t.latest}</strong>
+        <strong className="d" style={{ flex: "none", background: "var(--red)", color: "#fff", padding: "13px 24px", fontSize: 20, zIndex: 1 }}>{data.alert || data.ticker.some((s) => s.breaking) ? t.breaking : t.latest}</strong>
         <div style={{ overflow: "hidden", flex: 1 }}><div className="tick" style={{ display: "flex", width: "max-content" }}>
-          {[0, 1].map((copy) => data.ticker.map((s) => <Link key={`${copy}-${s.id}`} href={s.href} lang={langOf(s)} aria-hidden={copy === 1} tabIndex={copy === 1 ? -1 : undefined} style={{ padding: "13px 30px", whiteSpace: "nowrap", fontWeight: 600 }}>{s.title}</Link>))}
+          {[0, 1].map((copy) => <Fragment key={copy}>{data.alert && <strong aria-hidden={copy === 1} style={{ padding: "13px 30px", whiteSpace: "nowrap" }}>{data.alert}</strong>}{data.ticker.map((s) => <Link key={s.id} href={s.href} lang={langOf(s)} aria-hidden={copy === 1} tabIndex={copy === 1 ? -1 : undefined} style={{ padding: "13px 30px", whiteSpace: "nowrap", fontWeight: 600 }}>{s.title}</Link>)}</Fragment>)}
         </div></div>
       </section>
     </>

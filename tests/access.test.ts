@@ -126,4 +126,65 @@ describe.skipIf(!url)("database rules", () => {
     expect(await add("youtube_id", "short")).toBe(false);
     expect(await add("cover_pos", "0;background:url(x)")).toBe(false);
   });
+
+  it("lets reporters write and send, and only editors publish", async () => {
+    const add = "insert into stories (section_id, title_hi, status, publish_at, breaking, created_by) values ('rajasthan', 'खबर', $1, $2, $3, $4)";
+    const now = new Date();
+    for (const who of ["owner", "editor", "reporter", "stranger", "off"] as const) {
+      const boss = who === "owner" || who === "editor", staff = boss || who === "reporter";
+      await as(who);
+      expect(await can(add, ["draft", null, false, ID[who]]), who).toBe(staff);
+      expect(await can(add, ["review", null, false, ID[who]]), who).toBe(staff);
+      expect(await can(add, ["published", now, false, ID[who]]), who).toBe(boss);
+      expect(await can(add, ["draft", null, true, ID[who]]), who).toBe(boss);
+      expect(await can(add, ["draft", null, false, "00000000-0000-4000-8000-0000000000ff"]), who).toBe(false);
+      expect(await can("select id from stories"), who).toBe(staff);
+      expect(await can("insert into places (id, name_hi, name_en) values ($1, 'अलवर', 'Alwar')", [`alwar-${who}`]), who).toBe(boss);
+    }
+  });
+
+  it("keeps reporters to their own unpublished stories", async () => {
+    const make = async (by: string, status: string) => (await db.query("insert into stories (section_id, title_hi, status, publish_at, created_by) values ('rajasthan', 'x', $1, now(), $2) returning id", [status, by])).rows[0].id;
+    const mine = await make(ID.reporter, "draft"), live = await make(ID.reporter, "published"), other = await make(ID.editor, "draft");
+    await as("reporter");
+    const change = "update stories set title_hi = 'y' where id = $1";
+    expect(await can(change, [mine])).toBe(true);
+    for (const id of [live, other]) { expect(await can(change, [id])).toBe(false); expect(await can("delete from stories where id = $1", [id])).toBe(false); }
+    for (const part of ["status = 'published', publish_at = now()", "english_checked = true, title_en = 'x'", "breaking = true", "lead = 1", "created_by = null"]) expect(await can(`update stories set ${part} where id = $1`, [mine]), part).toBe(false);
+    expect(await can("delete from stories where id = $1", [mine])).toBe(true);
+    await as("editor");
+    expect(await can(change, [live])).toBe(true);
+    expect((await db.query("select updated_by from stories where id = $1", [live])).rows[0].updated_by).toBe(ID.editor);
+  });
+
+  it("guards the front page, the pages and the read counts", async () => {
+    const story = (await db.query("insert into stories (section_id, title_hi, status, publish_at) values ('rajasthan', 'x', 'published', now()) returning id")).rows[0].id;
+    await db.query("insert into media (url, kind, content_type, bytes) values ('https://b/use.webp', 'photo', 'image/webp', 10)");
+    for (const who of ["owner", "editor", "reporter", "stranger", "off", "anon"] as const) {
+      const boss = who === "owner" || who === "editor";
+      await as(who);
+      expect(await can("select save_front('{}', $1)", [[story]]), who).toBe(boss);
+      expect(await can("update front_settings set alert_hi = 'x'"), who).toBe(boss);
+      expect(await can("update pages set body_hi = 'x'"), who).toBe(who === "owner");
+      expect(await can("insert into story_views (story_id, day) values ($1, '2020-01-01')", [story]), who).toBe(false);
+      expect(await can("select * from storage_use()"), who).toBe(boss || who === "reporter");
+    }
+    await db.query("reset role");
+    expect((await db.query("select lead from stories where id = $1", [story])).rows[0].lead).toBe(1);
+    const later = (await db.query("insert into stories (section_id, title_hi, status, publish_at) values ('rajasthan', 'x', 'published', now() + interval '1 hour') returning id")).rows[0].id;
+    await as("anon");
+    for (const id of [story, story, later]) await db.query("select count_view($1)", [id]);
+    expect(await can("select * from story_views")).toBe(false);
+    await as("reporter");
+    expect((await db.query("select views::int from story_views where story_id = any ($1)", [[story, later]])).rows).toEqual([{ views: 2 }]);
+  });
+
+  it("removes only photos that no story uses", async () => {
+    await db.query("insert into media (url, kind, content_type, bytes, created_at) values ('https://b/a.webp','photo','image/webp',10, now() - interval '2 days'), ('https://b/b.webp','photo','image/webp',10, now() - interval '2 days'), ('https://b/c.webp','photo','image/webp',10, now() - interval '2 days'), ('https://b/new.webp','photo','image/webp',10, now()), ('https://b/logo.png','logo','image/png',10, now() - interval '2 days')");
+    await db.query("insert into stories (section_id, title_hi, cover_url, gallery) values ('rajasthan', 'x', 'https://b/a.webp', array['https://b/b.webp'])");
+    await as("editor");
+    expect((await db.query("select url from unused_photos()")).rows).toEqual([{ url: "https://b/c.webp" }]);
+    for (const [url, ok] of [["a.webp", false], ["b.webp", false], ["logo.png", false], ["c.webp", true]] as const) expect(await can("delete from media where url = $1", [`https://b/${url}`]), url).toBe(ok);
+    await as("reporter"); expect(await can("delete from media where url = 'https://b/new.webp'")).toBe(false);
+  });
 });

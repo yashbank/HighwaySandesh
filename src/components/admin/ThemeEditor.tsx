@@ -1,26 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { publish, restore, saveDraft, uploadLogo } from "@/app/(admin)/admin/(panel)/theme/actions";
 import { say, type AdminLang } from "@/lib/admin-lang";
+import { shrink } from "@/lib/shrink";
 import { brandFile, PALETTES, logoOf, paletteOf, type Theme } from "@/lib/theme/settings";
+import { SitePreview } from "./SitePreview";
 
 type Version = { id: number; theme: Theme; when: string };
-const DEVICES = { phone: [390, 844], tablet: [820, 1180], laptop: [1440, 900] } as const;
 const same = (a: Theme, b: Theme) => JSON.stringify(a) === JSON.stringify(b);
-
-/** Makes a chosen picture small enough to upload, and keeps see-through areas. */
-async function shrink(file: File, max: number) {
-  const picture = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(picture.width, picture.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(picture.width * k));
-  canvas.height = Math.max(1, Math.round(picture.height * k));
-  canvas.getContext("2d")!.drawImage(picture, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"));
-  if (!blob) throw new Error("no image");
-  return { blob, width: canvas.width, height: canvas.height };
-}
 
 const Swatches = ({ theme, height = 44 }: { theme: Theme; height?: number }) => {
   const p = paletteOf(theme);
@@ -31,27 +19,11 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
   const x = say(lang);
   const [theme, setTheme] = useState(initial);
   const [saved, setSaved] = useState(initial);
-  const [device, setDevice] = useState<keyof typeof DEVICES>("phone");
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, begin] = useTransition();
   const [uploading, setUploading] = useState(false);
-  const frame = useRef<HTMLIFrameElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 500, h: 700 });
   const set = (part: Partial<Theme>) => { setNote(null); setTheme((t) => ({ ...t, ...part })); };
 
-  const show = useCallback(() => frame.current?.contentWindow?.postMessage({ type: "hs-theme", theme, lang }, location.origin), [theme, lang]);
-  useEffect(() => {
-    show();
-    const ready = (e: MessageEvent) => { if (e.origin === location.origin && e.source === frame.current?.contentWindow && e.data?.type === "hs-ready") show(); };
-    addEventListener("message", ready);
-    return () => removeEventListener("message", ready);
-  }, [show]);
-  useEffect(() => {
-    const watch = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }));
-    if (stage.current) watch.observe(stage.current);
-    return () => watch.disconnect();
-  }, []);
   // The draft saves itself shortly after the last change.
   useEffect(() => {
     if (busy || same(theme, saved)) return;
@@ -85,7 +57,6 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
     }
   };
 
-  const [w, h] = DEVICES[device], scale = Math.min(size.w / w, size.h / h, 1);
   const changed = !same(theme, live), custom = theme.palette.kind === "custom" ? theme.palette : null, ownLogo = theme.logo.kind === "custom" ? theme.logo : null;
   const palettes = [["1", x("हाईवे की रात", "Highway night")], ["2", x("गुलाबी नगर", "Pink City")], ["3", x("हाईवे साइन", "Highway sign")]] as const;
   const logos = [["1", x("आज का लोगो", "Today’s logo")], ["2", x("राजमार्ग", "Rajmarg")], ["3", x("मील का पत्थर", "Milestone")]] as const;
@@ -138,10 +109,7 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
           </section>
         </div>
 
-        <div className="view">
-          <div className="seg" role="radiogroup" aria-label={x("स्क्रीन", "Screen")} style={{ background: "#fff" }}>{([["phone", x("फोन", "Phone")], ["tablet", x("टैबलेट", "Tablet")], ["laptop", x("लैपटॉप", "Laptop")]] as const).map(([id, name]) => <label key={id}><input type="radio" name="device" checked={device === id} onChange={() => setDevice(id)} />{name}</label>)}</div>
-          <div className="stage" ref={stage}><div style={{ width: w * scale, height: size.h, overflow: "hidden" }}><iframe ref={frame} src="/preview" title={x("वेबसाइट की झलक", "Website preview")} style={{ width: w, height: size.h / scale, transform: `scale(${scale})` }} /></div></div>
-        </div>
+        <SitePreview lang={lang} theme={theme} />
       </div>
 
       <div className="bar">

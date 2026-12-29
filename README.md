@@ -4,12 +4,16 @@ Hindi and English news website and admin panel for highwaysandesh.in.
 
 Next.js on Vercel, Supabase for data and logins, Vercel Blob for files.
 
-## What works now (steps 1 and 2)
+## What works now (steps 1 to 3)
 
 - Reader site in Hindi (`/`) and English (`/en`): front page, stories, sections, places, videos, search, saved stories
 - Stories come from the database. A story with a later time opens by itself, within about a minute
 - English text shows only after someone has marked it checked. Until then readers see the Hindi text
 - Admin (`/admin`) with owner, editor and reporter logins
+- Stories and videos: write, add photos (made smaller before upload), schedule in Indian time, check the English, take down, delete. Reporters send stories; editors and owners publish
+- Front page: big stories, order, names and switches of the parts, breaking line, live preview
+- Home: scheduled and waiting stories, reads, most read, storage. Storage: remove photos no story uses
+- Info pages (`/info/about` and others). They carry a "sample" mark until the owner ticks "final"
 - Theme page: logo, colours, fonts, text size, light or dark, 3D effects, sound. Draft, preview, publish, bring back an earlier look
 - Team page: add people, change roles, turn accounts off, give a new password
 
@@ -18,7 +22,7 @@ Next.js on Vercel, Supabase for data and logins, Vercel Blob for files.
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill it in
 3. Run every file in `supabase/migrations` in order in the Supabase SQL editor
-4. Optional: run `supabase/seed/2026-12-20.sql` to fill a test site with stories from that issue. Remove them before launch with `delete from stories where origin = 'sample';`
+4. Optional: run the files in `supabase/seed` to fill a test site with stories from one issue and demo videos. Remove them before launch with `delete from stories where origin = 'sample';`
 5. `npm run dev`
 
 ## First owner

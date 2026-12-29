@@ -18,17 +18,21 @@ export const currentStaff = cache(async (): Promise<Staff | null> => {
 });
 
 /** For pages: sends people without rights to the right place. */
-export async function requireStaff(options: { owner?: boolean } = {}): Promise<Staff> {
+export async function requireStaff(options: { owner?: boolean; editor?: boolean } = {}): Promise<Staff> {
   const staff = await currentStaff();
   if (!staff) redirect("/admin/login");
   if (!staff.active) redirect("/admin/waiting");
   if (staff.mustChangePassword) redirect("/admin/password");
-  if (options.owner && staff.role !== "owner") redirect("/admin");
+  if ((options.owner && staff.role !== "owner") || (options.editor && !canPublish(staff))) redirect("/admin");
   return staff;
 }
 
-/** For actions: returns null instead of redirecting. */
-export async function ownerOrNull() {
+export const canPublish = (staff: { role: Role }) => staff.role === "owner" || staff.role === "editor";
+
+/** For actions: return null instead of redirecting. */
+export async function staffOrNull() {
   const staff = await currentStaff();
-  return staff?.active && !staff.mustChangePassword && staff.role === "owner" ? staff : null;
+  return staff?.active && !staff.mustChangePassword ? staff : null;
 }
+export const editorOrNull = async () => { const staff = await staffOrNull(); return staff && canPublish(staff) ? staff : null; };
+export const ownerOrNull = async () => { const staff = await staffOrNull(); return staff?.role === "owner" ? staff : null; };
