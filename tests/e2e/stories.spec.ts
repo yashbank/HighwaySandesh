@@ -55,6 +55,8 @@ test("an editor writes a story with photos and it is live at once", async ({ pag
   await button(page, "अभी छापें").click();
   await expect(bar(page)).toHaveText(/छप गई/);
   const id = await idOf(page);
+  // The chosen buttons keep their mark after the story moves to its own page.
+  await expect(page.getByRole("radio", { name: "खबर", exact: true })).toBeChecked(); await expect(page.getByRole("radio", { name: "वही समय रखें" })).toBeChecked(); await expect(page.getByRole("radio", { name: "बीच" })).toBeChecked();
   const link = page.getByRole("link", { name: "वेबसाइट पर देखें" });
   await expect(link).toHaveAttribute("href", `/news/${id}`);
   const html = await (await request.get(`/news/${id}`)).text();

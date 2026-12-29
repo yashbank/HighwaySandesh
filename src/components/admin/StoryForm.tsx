@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { addPlace, removeStory, saveStory, uploadPhoto, type StoryInput } from "@/app/(admin)/admin/(panel)/stories/actions";
 import { say, when as moment, type AdminLang } from "@/lib/admin-lang";
 import { shrink } from "@/lib/shrink";
@@ -14,7 +14,8 @@ export type StoryFormProps = { lang: AdminLang; initial: StoryInput; state: { st
 const MAX_UPLOAD = 1_700_000;
 
 export function StoryForm({ lang, initial, state, sections, places, editor, done }: StoryFormProps) {
-  const x = say(lang), router = useRouter(), [f, setForm] = useState(initial), [live, setLive] = useState(state), [cities, setCities] = useState(places);
+  // Pages already left stay in the document, so names and ids must differ on each page.
+  const uid = useId(), x = say(lang), router = useRouter(), [f, setForm] = useState(initial), [live, setLive] = useState(state), [cities, setCities] = useState(places);
   const told = (status: string, at: string | null) => (status === "published" && at && new Date(at) > new Date() ? x(`समय तय हो गया: ${moment(lang, at)}`, `Scheduled: ${moment(lang, at)}`) : status === "published" ? x("छप गई। वेबसाइट पर आ गई है।", "Published. It is on the website.") : status === "review" ? x("संपादक को भेज दी गई।", "Sent to the editor.") : x("ड्राफ्ट सेव हो गया।", "Draft saved."));
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(() => (done ? { text: told(state.status, state.at) } : null)), [busy, begin] = useTransition(), [uploading, setUploading] = useState(0), [sure, setSure] = useState(false), [city, setCity] = useState<{ hi: string; en: string } | null>(null);
   const [dirty, setDirty] = useState(false), body = useRef<HTMLTextAreaElement>(null), now = useRef(f);
@@ -69,8 +70,8 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
   };
 
   const field = (key: "title_hi" | "summary_hi" | "title_en" | "summary_en" | "cover_alt_hi" | "cover_alt_en" | "figure_hi" | "figure_en" | "figure_note_hi" | "figure_note_en" | "youtube", label: string, max: number, props: { rows?: number; hint?: string; lang?: string } = {}) => (
-    <div><label className="lb" htmlFor={key}>{label}</label>
-      {props.rows ? <textarea className="fi" id={key} rows={props.rows} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} /> : <input className="fi" id={key} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} />}
+    <div><label className="lb" htmlFor={uid + key}>{label}</label>
+      {props.rows ? <textarea className="fi" id={uid + key} rows={props.rows} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} /> : <input className="fi" id={uid + key} maxLength={max} lang={props.lang} value={f[key]} onChange={(e) => set({ [key]: e.target.value })} />}
       {props.hint && <p className="mut">{props.hint}</p>}</div>
   );
   const status = !f.id ? x("नई खबर", "New story") : later ? x(`समय तय है: ${moment(lang, live.at!)}`, `Scheduled: ${moment(lang, live.at!)}`) : isLive ? x("वेबसाइट पर है", "On the website") : live.status === "review" ? x("संपादक की जांच बाकी", "Waiting for the editor") : x("ड्राफ्ट", "Draft");
@@ -80,20 +81,20 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
       <div className="two" inert={busy && !f.id}>
         <div className="stack">
           <section className="card stack">
-            <div className="seg" role="radiogroup" aria-label={x("क्या डालना है", "What to add")} style={{ justifySelf: "start" }}>{(["story", "video"] as const).map((k) => <label key={k}><input type="radio" name="kind" checked={f.kind === k} onChange={() => set({ kind: k })} />{k === "story" ? x("खबर", "Story") : x("वीडियो", "Video")}</label>)}</div>
+            <div className="seg" role="radiogroup" aria-label={x("क्या डालना है", "What to add")} style={{ justifySelf: "start" }}>{(["story", "video"] as const).map((k) => <label key={k}><input type="radio" name={`${uid}kind`} checked={f.kind === k} onChange={() => set({ kind: k })} />{k === "story" ? x("खबर", "Story") : x("वीडियो", "Video")}</label>)}</div>
             {video && <>{field("youtube", x("YouTube लिंक", "YouTube link"), 300, { hint: videoId ? x("वीडियो मिल गया।", "Video found.") : x("वीडियो पहले YouTube पर डालें, फिर उसका लिंक यहां लगाएं।", "Put the video on YouTube first, then paste its link here.") })}
               {videoId && <img src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`} alt="" style={{ width: 240, borderRadius: 10 }} />}</>}
             {field("title_hi", x("हेडलाइन (हिंदी)", "Headline (Hindi)"), 300, { rows: 2, lang: "hi" })}
             {field("summary_hi", x("छोटी जानकारी", "Short summary"), 600, { rows: 2, lang: "hi" })}
-            <div><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}><label className="lb" htmlFor="body_hi" style={{ margin: 0 }}>{x("पूरी खबर", "Full story")}</label><button type="button" className="bt sm" onClick={heading}>{x("+ छोटी हेडिंग", "+ Small heading")}</button></div>
-              <textarea className="fi" id="body_hi" ref={body} rows={14} lang="hi" maxLength={60_000} value={f.body_hi} onChange={(e) => set({ body_hi: e.target.value })} />
+            <div><div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}><label className="lb" htmlFor={`${uid}body_hi`} style={{ margin: 0 }}>{x("पूरी खबर", "Full story")}</label><button type="button" className="bt sm" onClick={heading}>{x("+ छोटी हेडिंग", "+ Small heading")}</button></div>
+              <textarea className="fi" id={`${uid}body_hi`} ref={body} rows={14} lang="hi" maxLength={60_000} value={f.body_hi} onChange={(e) => set({ body_hi: e.target.value })} />
               <p className="mut">{x("नए पैराग्राफ के लिए एक लाइन खाली छोड़ें।", "Leave one empty line to start a new paragraph.")}</p></div>
           </section>
 
           <section className="card stack"><h2>{x("फोटो", "Photos")}</h2>
             {f.cover_url ? <div className="stack" style={{ gap: 12 }}>
               <img src={f.cover_url} alt={x("मुख्य फोटो", "Main photo")} style={{ width: "100%", maxWidth: 520, aspectRatio: "16 / 9", objectFit: "cover", objectPosition: f.cover_pos, borderRadius: 10 }} />
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}><div className="seg" role="radiogroup" aria-label={x("फोटो का कौन सा हिस्सा दिखे", "Part of the photo to show")}>{([["15", x("ऊपर", "Top")], ["40", x("बीच", "Middle")], ["80", x("नीचे", "Bottom")]] as const).map(([v, name]) => <label key={v}><input type="radio" name="pos" checked={f.cover_pos === `50% ${v}%`} onChange={() => set({ cover_pos: `50% ${v}%` })} />{name}</label>)}</div><button type="button" className="bt sm" onClick={() => set({ cover_url: null })}>{x("फोटो हटाएं", "Remove photo")}</button></div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}><div className="seg" role="radiogroup" aria-label={x("फोटो का कौन सा हिस्सा दिखे", "Part of the photo to show")}>{([["15", x("ऊपर", "Top")], ["40", x("बीच", "Middle")], ["80", x("नीचे", "Bottom")]] as const).map(([v, name]) => <label key={v}><input type="radio" name={`${uid}pos`} checked={f.cover_pos === `50% ${v}%`} onChange={() => set({ cover_pos: `50% ${v}%` })} />{name}</label>)}</div><button type="button" className="bt sm" onClick={() => set({ cover_url: null })}>{x("फोटो हटाएं", "Remove photo")}</button></div>
               {field("cover_alt_hi", x("फोटो में क्या है (फोटो के नीचे दिखेगा)", "What the photo shows (appears under it)"), 300, { lang: "hi" })}
             </div> : <label className="drop"><strong>{x("मुख्य फोटो चुनें", "Choose the main photo")}</strong><span className="mut">{x("फोटो अपने आप छोटी हो जाती है।", "Photos are made smaller by themselves.")}</span><input type="file" accept="image/*" disabled={uploading > 0} aria-label={x("मुख्य फोटो चुनें", "Choose the main photo")} onChange={(e) => { void addFiles(e.target.files, "cover"); e.target.value = ""; }} /></label>}
             {f.gallery.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>{f.gallery.map((g, i) => <span key={g} style={{ position: "relative" }}><img src={g} alt={x(`फोटो ${i + 1}`, `Photo ${i + 1}`)} style={{ width: 130, height: 96, objectFit: "cover", borderRadius: 8 }} /><button type="button" className="kill" aria-label={x(`फोटो ${i + 1} हटाएं`, `Remove photo ${i + 1}`)} onClick={() => set({ gallery: f.gallery.filter((u) => u !== g) })}>×</button></span>)}</div>}
@@ -105,7 +106,7 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
             <div className="stack" style={{ marginTop: 16 }}>
               {field("title_en", x("हेडलाइन (अंग्रेजी)", "Headline (English)"), 300, { rows: 2, lang: "en" })}
               {field("summary_en", x("छोटी जानकारी (अंग्रेजी)", "Short summary (English)"), 600, { rows: 2, lang: "en" })}
-              <div><label className="lb" htmlFor="body_en">{x("पूरी खबर (अंग्रेजी)", "Full story (English)")}</label><textarea className="fi" id="body_en" rows={10} lang="en" maxLength={60_000} value={f.body_en} onChange={(e) => set({ body_en: e.target.value })} /></div>
+              <div><label className="lb" htmlFor={`${uid}body_en`}>{x("पूरी खबर (अंग्रेजी)", "Full story (English)")}</label><textarea className="fi" id={`${uid}body_en`} rows={10} lang="en" maxLength={60_000} value={f.body_en} onChange={(e) => set({ body_en: e.target.value })} /></div>
               {f.cover_url && field("cover_alt_en", x("फोटो में क्या है (अंग्रेजी)", "What the photo shows (English)"), 300, { lang: "en" })}
               {editor ? <label className="tick"><input type="checkbox" checked={f.english_checked} disabled={!f.title_en.trim()} onChange={(e) => set({ english_checked: e.target.checked })} /><span><strong>{x("अंग्रेजी जांच ली है", "The English is checked")}</strong><br /><span className="mut">{x("जब तक यह चुना नहीं है, अंग्रेजी साइट पर हिंदी खबर दिखेगी।", "Until this is ticked, the English site shows the Hindi story.")}</span></span></label> : <p className="mut">{x("संपादक जांच के बाद अंग्रेजी चालू करेंगे।", "The editor turns the English on after checking it.")}</p>}
             </div></details>
@@ -116,15 +117,15 @@ export function StoryForm({ lang, initial, state, sections, places, editor, done
 
         <div className="stack">
           <section className="card stack"><h2>{x("कहां दिखे", "Where it goes")}</h2>
-            <div><label className="lb" htmlFor="section">{x("विभाग", "Section")}</label><select className="fi" id="section" value={f.section_id} onChange={(e) => set({ section_id: e.target.value })}>{sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
-            <div><label className="lb" htmlFor="place">{x("शहर या जगह", "City or place")}</label><select className="fi" id="place" value={f.place_id ?? ""} onChange={(e) => set({ place_id: e.target.value || null })}><option value="">{x("कोई नहीं", "None")}</option>{cities.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+            <div><label className="lb" htmlFor={`${uid}section`}>{x("विभाग", "Section")}</label><select className="fi" id={`${uid}section`} value={f.section_id} onChange={(e) => set({ section_id: e.target.value })}>{sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
+            <div><label className="lb" htmlFor={`${uid}place`}>{x("शहर या जगह", "City or place")}</label><select className="fi" id={`${uid}place`} value={f.place_id ?? ""} onChange={(e) => set({ place_id: e.target.value || null })}><option value="">{x("कोई नहीं", "None")}</option>{cities.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></div>
             {editor && (city ? <div className="stack" style={{ gap: 10 }}><input className="fi" aria-label={x("शहर का नाम हिंदी में", "City name in Hindi")} placeholder="अलवर" value={city.hi} onChange={(e) => setCity({ ...city, hi: e.target.value })} /><input className="fi" lang="en" aria-label={x("शहर का नाम अंग्रेजी में", "City name in English")} placeholder="Alwar" value={city.en} onChange={(e) => setCity({ ...city, en: e.target.value })} /><button type="button" className="bt sm" disabled={busy} onClick={() => begin(async () => { const r = await addPlace(city.hi, city.en); if (!r.ok) return setNote({ text: r.error, bad: true }); setCities((c) => [...c, { id: r.id, name: r.name }]); set({ place_id: r.id }); setCity(null); })}>{x("शहर जोड़ें", "Add city")}</button></div> : <button type="button" className="bt sm" style={{ justifySelf: "start" }} onClick={() => setCity({ hi: "", en: "" })}>{x("+ नया शहर", "+ New city")}</button>)}
             {editor && <label className="tick"><input type="checkbox" checked={f.breaking} onChange={(e) => set({ breaking: e.target.checked })} /><strong>{x("ब्रेकिंग पट्टी में दिखाएं", "Show in the breaking strip")}</strong></label>}
           </section>
 
           {editor && <section className="card stack"><h2>{x("कब छपे", "When to publish")}</h2>
-            <div className="seg" role="radiogroup" aria-label={x("कब छपे", "When to publish")} style={{ justifySelf: "start" }}><label><input type="radio" name="when" checked={f.when === "now"} onChange={() => set({ when: "now" })} />{isLive && !later ? x("वही समय रखें", "Keep its time") : x("अभी", "Now")}</label><label><input type="radio" name="when" checked={f.when === "later"} onChange={() => set({ when: "later" })} />{x("समय चुनें", "Choose a time")}</label></div>
-            {f.when === "later" && <div><label className="lb" htmlFor="at">{x("तारीख और समय (भारत)", "Date and time (India)")}</label><input className="fi" id="at" type="datetime-local" value={f.at} onChange={(e) => set({ at: e.target.value })} /></div>}
+            <div className="seg" role="radiogroup" aria-label={x("कब छपे", "When to publish")} style={{ justifySelf: "start" }}><label><input type="radio" name={`${uid}when`} checked={f.when === "now"} onChange={() => set({ when: "now" })} />{isLive && !later ? x("वही समय रखें", "Keep its time") : x("अभी", "Now")}</label><label><input type="radio" name={`${uid}when`} checked={f.when === "later"} onChange={() => set({ when: "later" })} />{x("समय चुनें", "Choose a time")}</label></div>
+            {f.when === "later" && <div><label className="lb" htmlFor={`${uid}at`}>{x("तारीख और समय (भारत)", "Date and time (India)")}</label><input className="fi" id={`${uid}at`} type="datetime-local" value={f.at} onChange={(e) => set({ at: e.target.value })} /></div>}
           </section>}
 
           <section className="card stack"><p><strong>{x("स्थिति:", "Status:")}</strong> {status}</p>

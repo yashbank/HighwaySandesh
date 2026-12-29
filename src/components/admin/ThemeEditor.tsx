@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { publish, restore, saveDraft, uploadLogo } from "@/app/(admin)/admin/(panel)/theme/actions";
 import { say, type AdminLang } from "@/lib/admin-lang";
 import { shrink } from "@/lib/shrink";
@@ -17,7 +17,7 @@ const Swatches = ({ theme, height = 44 }: { theme: Theme; height?: number }) => 
 
 export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang; initial: Theme; live: Theme; history: Version[] }) {
   const x = say(lang);
-  const [theme, setTheme] = useState(initial);
+  const uid = useId(), [theme, setTheme] = useState(initial);
   const [saved, setSaved] = useState(initial);
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null);
   const [busy, begin] = useTransition();
@@ -65,7 +65,7 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
 
   const choice = <K extends "textSize" | "mode" | "effects">(key: K, label: string, options: [Theme[K], string][]) => (
     <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="lb">{label}</legend><div className="seg">
-      {options.map(([value, name]) => <label key={value}><input type="radio" name={key} checked={theme[key] === value} onChange={() => set({ [key]: value } as Partial<Theme>)} />{name}</label>)}
+      {options.map(([value, name]) => <label key={value}><input type="radio" name={uid + key} checked={theme[key] === value} onChange={() => set({ [key]: value } as Partial<Theme>)} />{name}</label>)}
     </div></fieldset>
   );
 
@@ -75,7 +75,7 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
         <div className="stack">
           <fieldset className="card" style={{ border: 0, margin: 0 }}><legend className="lb" style={{ float: "left", width: "100%" }}><h2>{x("लोगो", "Logo")}</h2></legend>
             <div style={{ ...grid, clear: "both" }}>
-              {logos.map(([id, name]) => <label className="pick" key={id}><input type="radio" name="logo" checked={theme.logo.kind === "preset" && theme.logo.id === id} onChange={() => set({ logo: { kind: "preset", id } })} /><span style={{ display: "grid", placeItems: "center", height: 92, background: "#111113", padding: 14 }}><img src={brandFile(`logo-${id}`)} alt="" style={{ maxWidth: "100%", maxHeight: 62 }} /></span><span className="nm">{name}</span></label>)}
+              {logos.map(([id, name]) => <label className="pick" key={id}><input type="radio" name={`${uid}logo`} checked={theme.logo.kind === "preset" && theme.logo.id === id} onChange={() => set({ logo: { kind: "preset", id } })} /><span style={{ display: "grid", placeItems: "center", height: 92, background: "#111113", padding: 14 }}><img src={brandFile(`logo-${id}`)} alt="" style={{ maxWidth: "100%", maxHeight: 62 }} /></span><span className="nm">{name}</span></label>)}
               <div className="pick" style={{ borderStyle: "dashed", borderColor: ownLogo ? "var(--red)" : "#8b867d" }}><input type="file" accept="image/png,image/jpeg,image/webp" aria-label={x("अपना लोगो चुनें", "Choose your own logo")} disabled={uploading} onChange={(e) => { void pickFile("logo", e.target.files?.[0]); e.target.value = ""; }} /><span style={{ display: "grid", placeItems: "center", height: 92, background: "#111113", color: "#fff", padding: 14 }}>{ownLogo ? <img src={ownLogo.url} alt="" style={{ maxWidth: "100%", maxHeight: 62 }} /> : uploading ? x("अपलोड हो रहा है…", "Uploading…") : "PNG, JPG"}</span><span className="nm">{x("अपना लोगो", "Your own logo")}</span></div>
             </div>
             {ownLogo && <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", marginTop: 14 }}><img src={logoOf(theme).icon} alt="" style={{ width: 48, height: 48, objectFit: "contain", borderRadius: 10 }} /><label className="bt sm" style={{ position: "relative" }}>{x("छोटा आइकन चुनें", "Choose the small icon")}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={(e) => { void pickFile("icon", e.target.files?.[0]); e.target.value = ""; }} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} /></label><span className="mut">{x("लोगो गहरे रंग की पट्टी पर दिखता है, इसलिए हल्के रंग का चुनें।", "The logo sits on a dark bar, so choose a light one.")}</span></div>}
@@ -83,8 +83,8 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
 
           <fieldset className="card" style={{ border: 0, margin: 0 }}><legend style={{ float: "left", width: "100%" }}><h2>{x("रंग", "Colours")}</h2></legend>
             <div style={{ ...grid, clear: "both" }}>
-              {palettes.map(([id, name]) => <label className="pick" key={id}><input type="radio" name="palette" checked={theme.palette.kind === "preset" && theme.palette.id === id} onChange={() => set({ palette: { kind: "preset", id } })} /><Swatches theme={{ ...theme, palette: { kind: "preset", id } }} height={64} /><span className="nm">{name}</span></label>)}
-              <label className="pick"><input type="radio" name="palette" checked={!!custom} onChange={() => { const p = paletteOf(theme); set({ palette: { kind: "custom", main: p.main, accent: p.accent } }); }} /><Swatches theme={custom ? theme : { ...theme, palette: { kind: "custom", main: "#1F4E9E", accent: PALETTES["1"].accent } }} height={64} /><span className="nm">{x("अपने रंग", "Your own colours")}</span></label>
+              {palettes.map(([id, name]) => <label className="pick" key={id}><input type="radio" name={`${uid}palette`} checked={theme.palette.kind === "preset" && theme.palette.id === id} onChange={() => set({ palette: { kind: "preset", id } })} /><Swatches theme={{ ...theme, palette: { kind: "preset", id } }} height={64} /><span className="nm">{name}</span></label>)}
+              <label className="pick"><input type="radio" name={`${uid}palette`} checked={!!custom} onChange={() => { const p = paletteOf(theme); set({ palette: { kind: "custom", main: p.main, accent: p.accent } }); }} /><Swatches theme={custom ? theme : { ...theme, palette: { kind: "custom", main: "#1F4E9E", accent: PALETTES["1"].accent } }} height={64} /><span className="nm">{x("अपने रंग", "Your own colours")}</span></label>
             </div>
             {custom && <div style={{ display: "flex", flexWrap: "wrap", gap: 18, marginTop: 16 }}>
               {(["main", "accent"] as const).map((k) => <label key={k} style={{ display: "flex", alignItems: "center", gap: 10, fontWeight: 600 }}><input type="color" value={custom[k].toLowerCase()} onChange={(e) => set({ palette: { ...custom, [k]: e.target.value.toUpperCase() } })} style={{ width: 56, height: 44, padding: 2, border: "1px solid #8b867d", borderRadius: 8, background: "#fff" }} />{k === "main" ? x("मुख्य रंग", "Main colour") : x("दूसरा रंग", "Second colour")}</label>)}
@@ -92,14 +92,14 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
           </fieldset>
 
           <fieldset className="card" style={{ border: 0, margin: 0 }}><legend style={{ float: "left", width: "100%" }}><h2>{x("फॉन्ट", "Fonts")}</h2></legend>
-            <div style={{ ...grid, clear: "both" }}>{fonts.map(([id, name, family, weight]) => <label className="pick" key={id}><input type="radio" name="fonts" checked={theme.fonts === id} onChange={() => set({ fonts: id })} /><span style={{ display: "grid", placeItems: "center", height: 92, fontFamily: family, fontWeight: weight, fontSize: 30, lineHeight: 1.2 }}>हाईवे संदेश</span><span className="nm">{name}</span></label>)}</div>
+            <div style={{ ...grid, clear: "both" }}>{fonts.map(([id, name, family, weight]) => <label className="pick" key={id}><input type="radio" name={`${uid}fonts`} checked={theme.fonts === id} onChange={() => set({ fonts: id })} /><span style={{ display: "grid", placeItems: "center", height: 92, fontFamily: family, fontWeight: weight, fontSize: 30, lineHeight: 1.2 }}>हाईवे संदेश</span><span className="nm">{name}</span></label>)}</div>
           </fieldset>
 
           <section className="card" style={{ display: "flex", flexWrap: "wrap", gap: "20px 34px" }}>
             {choice("textSize", x("अक्षरों का आकार", "Text size"), [["normal", x("सामान्य", "Normal")], ["large", x("बड़ा", "Large")]])}
             {choice("mode", x("रोशनी", "Light or dark"), [["light", x("हल्का", "Light")], ["dark", x("गहरा", "Dark")], ["auto", x("फोन के अनुसार", "Match the phone")]])}
             {choice("effects", x("3D और हलचल", "3D and motion"), [["full", x("पूरा", "Full")], ["soft", x("हल्का", "Soft")], ["off", x("बंद", "Off")]])}
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="lb">{x("आवाज", "Sound")}</legend><div className="seg">{[true, false].map((v) => <label key={String(v)}><input type="radio" name="sound" checked={theme.sound === v} onChange={() => set({ sound: v })} />{v ? x("चालू", "On") : x("बंद", "Off")}</label>)}</div></fieldset>
+            <fieldset style={{ border: 0, padding: 0, margin: 0 }}><legend className="lb">{x("आवाज", "Sound")}</legend><div className="seg">{[true, false].map((v) => <label key={String(v)}><input type="radio" name={`${uid}sound`} checked={theme.sound === v} onChange={() => set({ sound: v })} />{v ? x("चालू", "On") : x("बंद", "Off")}</label>)}</div></fieldset>
           </section>
 
           <section className="card"><h2 style={{ marginBottom: 8 }}>{x("पहले के रूप", "Earlier looks")}</h2>
