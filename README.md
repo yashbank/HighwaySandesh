@@ -1,0 +1,38 @@
+# Highway Sandesh
+
+Hindi and English news website and admin panel for highwaysandesh.in.
+
+Next.js on Vercel, Supabase for data and logins, Vercel Blob for files.
+
+## Step 1 (this version)
+
+- Reader front page in Hindi (`/`) and English (`/en`) with sample stories
+- Admin (`/admin`) with owner, editor and reporter logins
+- Theme page: logo, colours, fonts, text size, light or dark, 3D effects, sound. Draft, preview, publish, bring back an earlier look
+- Team page: add people, change roles, turn accounts off, give a new password
+
+## Run it
+
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill it in
+3. Run every file in `supabase/migrations` in order in the Supabase SQL editor
+4. `npm run dev`
+
+## First owner
+
+1. In the Supabase SQL editor: `insert into staff_invites (email, role, full_name) values ('name@example.com', 'owner', 'Name');` (email in small letters)
+2. In Supabase, Authentication > Users > Add user, with the same email, a strong password and "Auto confirm user" on
+
+Turn off "Allow new users to sign up" in Supabase. An uninvited sign-up gets no rights either way.
+
+## Tests
+
+- `npm run typecheck`, `npm run lint`, `npm test`
+- `TEST_DATABASE_URL=... npm test` also checks the database access rules. Use a throw-away database only
+- `npm run test:e2e` runs the browser tests against a running site with a throw-away Supabase
+
+## Rules for this project
+
+- The database decides who can do what. Every new table needs row level security and a test
+- Colours, fonts and logos come from the theme (`src/lib/theme`), never from a page
+- Bank details printed in the paper stay hidden in every e-paper image
