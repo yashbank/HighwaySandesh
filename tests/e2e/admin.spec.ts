@@ -56,7 +56,7 @@ test("the owner previews, publishes and restores a look", async ({ page, context
   await page.getByRole("radio", { name: "मील का पत्थर" }).check();
   await page.getByRole("radio", { name: nextSet.name }).check();
   await expect.poll(() => preview.locator("html").evaluate((e) => getComputedStyle(e).getPropertyValue("--red").trim())).toBe(nextSet.main);
-  await expect(preview.locator("header img")).toHaveAttribute("src", "/brand/logo-3.svg");
+  await expect(preview.locator("header img").first()).toHaveAttribute("src", "/brand/logo-3.svg?v=1");
   await expect(page.getByText("ड्राफ्ट सेव है, अभी प्रकाशित नहीं")).toBeVisible();
   await page.waitForTimeout(800);
   await shot(page, "theme");
@@ -68,7 +68,7 @@ test("the owner previews, publishes and restores a look", async ({ page, context
 
   await page.getByRole("button", { name: "प्रकाशित करें" }).click();
   await expect(page.getByText(/प्रकाशित हो गया/)).toBeVisible();
-  for (const path of ["/", "/en"]) { await reader.goto(path); expect(await css(reader, "--red")).toBe(nextSet.main); await expect(reader.locator("header img").first()).toHaveAttribute("src", "/brand/logo-3.svg"); }
+  for (const path of ["/", "/en"]) { await reader.goto(path); expect(await css(reader, "--red")).toBe(nextSet.main); await expect(reader.locator("header img").first()).toHaveAttribute("src", "/brand/logo-3.svg?v=1"); }
 
   await page.getByRole("radio", { name: "अपने रंग" }).check();
   await page.getByLabel("मुख्य रंग").fill("#1f4e9e");

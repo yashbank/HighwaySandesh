@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { publish, restore, saveDraft, uploadLogo } from "@/app/(admin)/admin/(panel)/theme/actions";
 import { say, type AdminLang } from "@/lib/admin-lang";
-import { PALETTES, logoOf, paletteOf, type Theme } from "@/lib/theme/settings";
+import { brandFile, PALETTES, logoOf, paletteOf, type Theme } from "@/lib/theme/settings";
 
 type Version = { id: number; theme: Theme; when: string };
 const DEVICES = { phone: [390, 844], tablet: [820, 1180], laptop: [1440, 900] } as const;
@@ -104,7 +104,7 @@ export function ThemeEditor({ lang, initial, live, history }: { lang: AdminLang;
         <div className="stack">
           <fieldset className="card" style={{ border: 0, margin: 0 }}><legend className="lb" style={{ float: "left", width: "100%" }}><h2>{x("लोगो", "Logo")}</h2></legend>
             <div style={{ ...grid, clear: "both" }}>
-              {logos.map(([id, name]) => <label className="pick" key={id}><input type="radio" name="logo" checked={theme.logo.kind === "preset" && theme.logo.id === id} onChange={() => set({ logo: { kind: "preset", id } })} /><span style={{ display: "grid", placeItems: "center", height: 92, background: "#111113", padding: 14 }}><img src={`/brand/logo-${id}.svg`} alt="" style={{ maxWidth: "100%", maxHeight: 62 }} /></span><span className="nm">{name}</span></label>)}
+              {logos.map(([id, name]) => <label className="pick" key={id}><input type="radio" name="logo" checked={theme.logo.kind === "preset" && theme.logo.id === id} onChange={() => set({ logo: { kind: "preset", id } })} /><span style={{ display: "grid", placeItems: "center", height: 92, background: "#111113", padding: 14 }}><img src={brandFile(`logo-${id}`)} alt="" style={{ maxWidth: "100%", maxHeight: 62 }} /></span><span className="nm">{name}</span></label>)}
               <div className="pick" style={{ borderStyle: "dashed", borderColor: ownLogo ? "var(--red)" : "#8b867d" }}><input type="file" accept="image/png,image/jpeg,image/webp" aria-label={x("अपना लोगो चुनें", "Choose your own logo")} disabled={uploading} onChange={(e) => { void pickFile("logo", e.target.files?.[0]); e.target.value = ""; }} /><span style={{ display: "grid", placeItems: "center", height: 92, background: "#111113", color: "#fff", padding: 14 }}>{ownLogo ? <img src={ownLogo.url} alt="" style={{ maxWidth: "100%", maxHeight: 62 }} /> : uploading ? x("अपलोड हो रहा है…", "Uploading…") : "PNG, JPG"}</span><span className="nm">{x("अपना लोगो", "Your own logo")}</span></div>
             </div>
             {ownLogo && <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", marginTop: 14 }}><img src={logoOf(theme).icon} alt="" style={{ width: 48, height: 48, objectFit: "contain", borderRadius: 10 }} /><label className="bt sm" style={{ position: "relative" }}>{x("छोटा आइकन चुनें", "Choose the small icon")}<input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={(e) => { void pickFile("icon", e.target.files?.[0]); e.target.value = ""; }} style={{ position: "absolute", inset: 0, opacity: 0, cursor: "pointer" }} /></label><span className="mut">{x("लोगो गहरे रंग की पट्टी पर दिखता है, इसलिए हल्के रंग का चुनें।", "The logo sits on a dark bar, so choose a light one.")}</span></div>}

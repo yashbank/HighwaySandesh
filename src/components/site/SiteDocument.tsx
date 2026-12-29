@@ -4,7 +4,7 @@ import { LAUNCHED, SITE_URL } from "@/lib/env";
 import { fontVariables } from "@/lib/fonts";
 import { liveTheme } from "@/lib/theme/live";
 import { logoOf, themeAttributes } from "@/lib/theme/settings";
-import { siteText, type Lang } from "./sample";
+import { siteText, type Lang } from "@/lib/site-text";
 
 // A reader's own light/dark choice wins, and is applied before the first paint.
 const KEEP_MODE = `try{var m=localStorage.getItem("hs-mode");if(m==="light"||m==="dark")document.documentElement.dataset.mode=m}catch(e){}`;

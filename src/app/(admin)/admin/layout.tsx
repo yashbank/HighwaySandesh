@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { fontVariables } from "@/lib/fonts";
 
-export const metadata: Metadata = { title: "एडमिन | हाईवे संदेश", robots: { index: false, follow: false }, icons: { icon: "/brand/icon-1.svg" } };
+export const metadata: Metadata = { title: "एडमिन | हाईवे संदेश", robots: { index: false, follow: false }, icons: { icon: "/brand/icon-1.svg?v=1" } };
 
 export default function AdminDocument({ children }: { children: React.ReactNode }) {
   return (

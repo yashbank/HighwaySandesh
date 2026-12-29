@@ -100,4 +100,30 @@ describe.skipIf(!url)("database rules", () => {
     expect(await can("delete from activity")).toBe(false);
     await as("reporter"); expect(await can("select * from activity")).toBe(false);
   });
+
+  it("shows readers only published stories whose time has come", async () => {
+    const add = "insert into stories (section_id, title_hi, status, publish_at) values ('rajasthan', $1, $2, $3)";
+    await db.query(add, ["live-x", "published", new Date(Date.now() - 1000)]);
+    await db.query(add, ["later-x", "published", new Date(Date.now() + 3_600_000)]);
+    await db.query(add, ["draft-x", "draft", new Date(Date.now() - 1000)]);
+    expect(await can(add, ["no-time", "published", null])).toBe(false);
+    await as("anon");
+    expect((await db.query("select title_hi from stories where title_hi like '%-x'")).rows).toEqual([{ title_hi: "live-x" }]);
+    expect((await db.query("select * from search_stories('-x')")).rowCount).toBe(1);
+    expect(await can("select created_by from stories")).toBe(false);
+    expect(await can("select status from stories")).toBe(false);
+    expect(await can(add, ["mine", "draft", null])).toBe(false);
+    expect(await can("update stories set title_hi = 'x'")).toBe(false);
+    expect(await can("delete from stories")).toBe(false);
+    expect(await can("insert into places (id, name_hi, name_en) values ('xx', 'x', 'x')")).toBe(false);
+  });
+
+  it("refuses unsafe links in stories", async () => {
+    const add = (column: string, value: string) => can(`insert into stories (section_id, title_hi, ${column}) values ('rajasthan', 'x', $1)`, [value]);
+    expect(await add("cover_url", "javascript:alert(1)")).toBe(false);
+    expect(await add("cover_url", "//evil.example/x.jpg")).toBe(false);
+    expect(await add("cover_url", "https://a.in/x.jpg")).toBe(true);
+    expect(await add("youtube_id", "short")).toBe(false);
+    expect(await add("cover_pos", "0;background:url(x)")).toBe(false);
+  });
 });

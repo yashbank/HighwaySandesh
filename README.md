@@ -4,9 +4,11 @@ Hindi and English news website and admin panel for highwaysandesh.in.
 
 Next.js on Vercel, Supabase for data and logins, Vercel Blob for files.
 
-## Step 1 (this version)
+## What works now (steps 1 and 2)
 
-- Reader front page in Hindi (`/`) and English (`/en`) with sample stories
+- Reader site in Hindi (`/`) and English (`/en`): front page, stories, sections, places, videos, search, saved stories
+- Stories come from the database. A story with a later time opens by itself, within about a minute
+- English text shows only after someone has marked it checked. Until then readers see the Hindi text
 - Admin (`/admin`) with owner, editor and reporter logins
 - Theme page: logo, colours, fonts, text size, light or dark, 3D effects, sound. Draft, preview, publish, bring back an earlier look
 - Team page: add people, change roles, turn accounts off, give a new password
@@ -16,7 +18,8 @@ Next.js on Vercel, Supabase for data and logins, Vercel Blob for files.
 1. `npm install`
 2. Copy `.env.example` to `.env.local` and fill it in
 3. Run every file in `supabase/migrations` in order in the Supabase SQL editor
-4. `npm run dev`
+4. Optional: run `supabase/seed/2026-12-20.sql` to fill a test site with stories from that issue. Remove them before launch with `delete from stories where origin = 'sample';`
+5. `npm run dev`
 
 ## First owner
 
@@ -35,4 +38,5 @@ Turn off "Allow new users to sign up" in Supabase. An uninvited sign-up gets no 
 
 - The database decides who can do what. Every new table needs row level security and a test
 - Colours, fonts and logos come from the theme (`src/lib/theme`), never from a page
+- `public/brand` files are kept by browsers for a year. After changing one, raise the number in `brandFile` (`src/lib/theme/settings.ts`)
 - Bank details printed in the paper stay hidden in every e-paper image

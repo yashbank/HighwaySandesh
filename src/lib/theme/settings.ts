@@ -70,10 +70,13 @@ export function paletteOf(theme: Theme): Palette {
   };
 }
 
+/** Raise the number when a file in public/brand changes; browsers keep them for a year. */
+export const brandFile = (name: string) => `/brand/${name}.svg?v=1`;
+
 export const logoOf = (theme: Theme) =>
   theme.logo.kind === "preset"
-    ? { logo: `/brand/logo-${theme.logo.id}.svg`, icon: `/brand/icon-${theme.logo.id}.svg` }
-    : { logo: theme.logo.url, icon: theme.logo.icon ?? "/brand/icon-1.svg" };
+    ? { logo: brandFile(`logo-${theme.logo.id}`), icon: brandFile(`icon-${theme.logo.id}`) }
+    : { logo: theme.logo.url, icon: theme.logo.icon ?? brandFile("icon-1") };
 
 /** Attributes for the element that carries the look (the page's <html>). */
 export function themeAttributes(theme: Theme) {
