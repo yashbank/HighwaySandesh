@@ -86,7 +86,8 @@ create function public.save_front(new_settings jsonb, lead_ids bigint[]) returns
 language plpgsql security invoker set search_path = '' as $$
 begin
   if cardinality(lead_ids) > 5 then raise exception 'too_many_leads'; end if;
-  update public.front_settings set settings = new_settings, updated_by = (select auth.uid()), updated_at = now();
+  -- Supabase refuses updates without a "where" for app requests.
+  update public.front_settings set settings = new_settings, updated_by = (select auth.uid()), updated_at = now() where id;
   if not found then raise exception 'not_allowed' using errcode = '42501'; end if;
   update public.stories set lead = null where lead is not null and not (id = any (lead_ids));
   update public.stories s set lead = l.n from unnest(lead_ids) with ordinality l(id, n) where s.id = l.id and s.lead is distinct from l.n;
