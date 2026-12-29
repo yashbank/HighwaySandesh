@@ -1,0 +1,49 @@
+/* The reader website. Colours, fonts and effects come from the published theme
+   (see src/lib/theme). Never write a brand colour here directly. */
+html{--redt:var(--redt-light);--soft:var(--soft-light);--bg:#fff;--ink:#141414;--mut:#565656;--line:#dcd9d2;--display:var(--f-rozha);--head:var(--f-anek);--body:var(--f-mukta);--dw:400;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html[data-mode="dark"]{--bg:#111113;--ink:#f6f4ef;--mut:#bab7b0;--line:#37353a;--soft:#1b1b1f;--redt:var(--redt-dark);color-scheme:dark}
+@media (prefers-color-scheme:dark){html[data-mode="auto"]{--bg:#111113;--ink:#f6f4ef;--mut:#bab7b0;--line:#37353a;--soft:#1b1b1f;--redt:var(--redt-dark);color-scheme:dark}}
+html[data-fonts="bold"]{--display:var(--f-anek);--dw:800}
+html[data-fonts="classic"]{--display:var(--f-tiro);--head:var(--f-tiro)}
+html[data-text="large"]{--base:19.5px}
+body{margin:0;background:var(--bg)}
+.hs{background:var(--bg);color:var(--ink);font:var(--base,17px)/1.55 var(--body),'Noto Sans Devanagari',sans-serif;transition:background .35s,color .35s}
+.hs *,.hs *::before,.hs *::after{box-sizing:border-box}.hs *{min-width:0}.hs a{color:inherit;text-decoration:none}.hs button,.hs input{font:inherit;color:inherit}
+.hs section[id]{scroll-margin-top:62px}
+.hs .r{font-family:var(--display),'Noto Serif Devanagari',serif;font-weight:var(--dw);text-wrap:balance;margin:0}
+.hs .d{font-family:var(--head),'Noto Sans Devanagari',sans-serif;font-stretch:90%;text-wrap:balance;margin:0}
+.hs .lang a{display:grid;place-items:center;min-height:40px;padding:0 14px;border-radius:20px;font-weight:600}.hs .lang a[aria-current="true"]{background:var(--gold);color:#141414}
+.hs :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.hs .wrap{max-width:1360px;margin:0 auto;padding-inline:28px}
+.hs .pill{min-height:44px;padding:0 20px;border-radius:22px;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:600;transition:transform .2s,background .25s,color .25s;white-space:nowrap;flex:none}.hs .pill:hover{transform:translateY(-2px)}
+.hs .ic{width:44px;height:44px;border-radius:50%;border:1px solid #6d6a70;background:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.hs .hero{position:relative;height:clamp(640px,54vw,860px);overflow:hidden;color:#fff;background:linear-gradient(#0b0b10 0,#1b1220 24%,#4a1226 38%,#a3402a 45%,#e9a13b 48%,#141216 48.2%,#0c0c0e 100%);perspective:1000px;perspective-origin:50% 48%}
+.hs .world{position:absolute;left:50%;top:48%;width:0;height:0;transform-style:preserve-3d;transform:rotateX(var(--wx,0deg)) rotateY(var(--wy,0deg));transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.hs .gnd{position:absolute;left:-760px;top:0;width:1520px;height:4200px;transform-origin:50% 0;transform:translate3d(0,250px,-3500px) rotateX(90deg);background:linear-gradient(90deg,transparent 0 40px,#f2efe8 40px 52px,#1a1a1e 52px 1468px,#f2efe8 1468px 1480px,transparent 1480px)}
+.hs .kerb{position:absolute;top:0;bottom:0;width:34px;background:repeating-linear-gradient(var(--red) 0 100px,#f2efe8 100px 200px);animation:hsk .9s linear infinite}@keyframes hsk{to{background-position:0 200px}}
+.hs .lane{position:absolute;top:0;bottom:0;left:50%;margin-left:-10px;width:20px;background:repeating-linear-gradient(var(--gold) 0 170px,transparent 170px 340px);animation:hsl 1.5s linear infinite}@keyframes hsl{to{background-position:0 340px}}
+.hs .lamp{position:absolute;left:-3px;top:-150px;width:6px;height:400px;background:linear-gradient(#cfcac0,#4b484d);animation:hsd 8s linear infinite}.hs .lamp::before{content:'';position:absolute;left:var(--h,0);top:-4px;width:74px;height:8px;border-radius:4px;background:#ffe3a6;box-shadow:0 0 34px 12px rgba(255,200,110,.55)}
+@keyframes hsd{from{transform:translate3d(var(--lx),0,-3400px)}to{transform:translate3d(var(--lx),0,760px)}}
+.hs .bd{position:absolute;left:-330px;top:-300px;width:660px;height:412px;padding:9px;background:#0d0d10;border:2px solid var(--gold);box-shadow:0 0 90px rgba(255,190,90,.22);transform-style:preserve-3d;cursor:pointer;transition:transform 1.25s cubic-bezier(.3,.75,.2,1),opacity .7s;text-align:start}
+.hs .bd::before,.hs .bd::after{content:'';position:absolute;top:100%;width:14px;height:var(--lh,142px);background:linear-gradient(90deg,#76727a,#2b292e)}.hs .bd::before{left:110px}.hs .bd::after{right:110px}
+.hs .bd img{width:100%;height:100%;object-fit:cover;display:block}
+.hs .b0{transform:translate3d(330px,0,-140px) rotateY(-10deg)}.hs .b1{--lh:252px;transform:translate3d(-660px,-110px,-1300px) rotateY(16deg)}.hs .b2{transform:translate3d(820px,0,-2300px) rotateY(-14deg);animation:hsf 1.4s}.hs .b3{transform:translate3d(-1000px,0,-3200px) rotateY(12deg);animation:hsf 1.4s}.hs .bl{transform:translate3d(-1300px,0,480px) rotateY(48deg);opacity:0;pointer-events:none}
+@keyframes hsf{0%,45%{opacity:0}}
+.hs .htx{position:absolute;left:max(28px,calc(50vw - 652px));bottom:64px;width:min(46vw,650px);z-index:3}
+.hs .up{animation:hsu .7s cubic-bezier(.2,.7,.2,1)}@keyframes hsu{from{opacity:0;transform:translateY(26px)}}
+.hs .tick{animation:hst 52s linear infinite}@keyframes hst{to{transform:translateX(-50%)}}
+.hs .tilt{transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}.hs .tilt:hover{box-shadow:0 30px 60px rgba(0,0,0,.24)}
+.hs .tilt .pop{transform:translateZ(38px)}
+.hs .tilt::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(420px circle at var(--gx,50%) var(--gy,0%),rgba(255,255,255,.28),transparent 60%);opacity:0;transition:opacity .3s}.hs .tilt:hover::after{opacity:1}
+.hs .rv.in{animation:hsr .9s cubic-bezier(.2,.7,.2,1)}@keyframes hsr{from{opacity:0;transform:perspective(1200px) rotateX(16deg) translateY(70px)}}
+.hs .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:24px}.hs .big{grid-column:span 6;grid-row:span 2}.hs .sm{grid-column:span 3}.hs .brf{grid-column:span 6}.hs .solo{grid-column:1/-1}
+.hs .np{position:relative;width:360px;height:580px;transform-style:preserve-3d;transform:rotateX(calc(14deg + var(--rx,0deg))) rotateY(calc(-26deg + var(--ry,0deg))) rotateZ(3deg);transition:transform .45s cubic-bezier(.2,.7,.2,1)}.hs .np img{position:absolute;inset:0;width:100%;height:100%;box-shadow:0 0 2px rgba(0,0,0,.5)}
+.hs .foot{height:6px;background:repeating-linear-gradient(90deg,var(--gold) 0 40px,transparent 40px 70px);animation:hsx 1.6s linear infinite}@keyframes hsx{to{background-position:70px 0}}
+.hs .link{transition:color .25s}.hs a:hover .link,.hs button:hover .link{color:var(--redt)}
+.hs .tab{display:none}.hs .nav2{display:none}
+@media (max-width:1080px){.hs .nav1{display:none!important}.hs .nav2{display:flex}.hs .big{grid-column:span 12;grid-row:auto}.hs .sm{grid-column:span 6}.hs .brf{grid-column:span 12}.hs section[id]{scroll-margin-top:118px}.hs .hero{height:820px}.hs .b0{transform:translate3d(0,-60px,-230px) rotateY(-5deg)}.hs .htx{width:calc(100vw - 72px);left:36px;bottom:44px}.hs .two{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:640px){.hs header h1 img{max-width:42vw!important}.hs{font-size:calc(var(--base,17px) - 1px)}.hs .wrap{padding-inline:18px}.hs section[id]{scroll-margin-top:62px}.hs .hero{height:620px}.hs .b0{transform:translate3d(0,-150px,-860px)}.hs .b1{--lh:252px;transform:translate3d(-420px,-40px,-2300px) rotateY(16deg)}.hs .htx{width:auto;left:18px;right:18px;bottom:26px}.hs .sm{grid-column:span 12}.hs .hide{display:none!important}.hs .tab{display:grid}.hs .np{width:250px;height:403px}.hs .nav2{display:none}}
+@media (min-width:1700px){.hs .wrap{max-width:1640px}.hs .hero{height:900px}.hs .b0{transform:translate3d(400px,-10px,-60px) rotateY(-10deg)}.hs .htx{left:calc(50vw - 792px);width:760px}}
+html[data-effects="soft"] .hs :is(.lane,.kerb,.lamp,.foot){animation:none}html[data-effects="soft"] .hs .tilt,html[data-effects="soft"] .hs .np{--rx:0deg!important;--ry:0deg!important}
+html[data-effects="off"] .hs :is(*,*::before,*::after){animation:none!important;transition:none!important}html[data-effects="off"] .hs .tilt{transform:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.hs *,.hs *::before,.hs *::after{animation:none!important;transition:none!important}}

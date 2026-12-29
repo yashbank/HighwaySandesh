@@ -1,0 +1,29 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { DEFAULT_THEME, logoOf, parseTheme, themeAttributes } from "@/lib/theme/settings";
+import { FrontPage } from "./FrontPage";
+import { sampleStories, type Lang } from "./sample";
+
+/** Shows the site inside the Theme page. It listens only to our own admin page. */
+export function PreviewSite() {
+  const [theme, setTheme] = useState(DEFAULT_THEME);
+  const [lang, setLang] = useState<Lang>("hi");
+  useEffect(() => {
+    const receive = (e: MessageEvent) => {
+      if (e.origin !== location.origin || e.source !== window.parent || e.data?.type !== "hs-theme") return;
+      setTheme(parseTheme(e.data.theme));
+      setLang(e.data.lang === "en" ? "en" : "hi");
+    };
+    addEventListener("message", receive);
+    window.parent.postMessage({ type: "hs-ready" }, location.origin);
+    return () => removeEventListener("message", receive);
+  }, []);
+  useEffect(() => {
+    const { style, ...data } = themeAttributes(theme), root = document.documentElement;
+    Object.entries(data).forEach(([k, v]) => root.setAttribute(k, v));
+    Object.entries(style).forEach(([k, v]) => root.style.setProperty(k, String(v)));
+  }, [theme]);
+  // Links inside the preview must not leave it.
+  return <div onClickCapture={(e) => { const a = (e.target as HTMLElement).closest("a"); if (a && !a.getAttribute("href")?.startsWith("#")) e.preventDefault(); }}><FrontPage key={lang + theme.effects} lang={lang} stories={sampleStories(lang)} logo={logoOf(theme).logo} soundAllowed={theme.sound} /></div>;
+}

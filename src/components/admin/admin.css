@@ -1,0 +1,31 @@
+:root{--red:#D50032;--redt:#C2002D;--gold:#F5B82E;--ink:#141414;--mut:#5c5852;--line:#ddd8ce;--soft:#f4f1ea}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--ink);font:17px/1.5 var(--f-mukta),'Noto Sans Devanagari',sans-serif}
+button,input,select{font:inherit;color:inherit}a{color:inherit}button{cursor:pointer}img{display:block}
+:focus-visible{outline:3px solid #1c5fd0;outline-offset:2px}
+h1,h2,h3,p{margin:0}
+h1{font:400 clamp(34px,4vw,48px)/1.2 var(--f-rozha),serif;text-wrap:balance}
+h2{font:700 24px/1.25 var(--f-anek),sans-serif;font-stretch:90%}
+.mut{color:var(--mut)}
+.panel{display:flex;min-height:100vh}
+.side{position:sticky;top:0;width:260px;height:100vh;flex:none;background:#111113;color:#fff;padding:22px 16px;display:flex;flex-direction:column;gap:18px}
+.side nav{display:grid;gap:6px}
+.nv{display:flex;align-items:center;gap:13px;width:100%;min-height:50px;padding:0 16px;border:0;border-radius:10px;background:transparent;color:#fff;text-decoration:none;font-weight:600;white-space:nowrap}.nv:hover{background:#2b292e}.nv[aria-current="page"]{background:var(--gold);color:#141414}
+.main{flex:1;min-width:0;padding:34px 40px 60px}
+.card{background:#fff;border-radius:14px;padding:24px 26px}
+.stack{display:grid;gap:18px;min-width:0}
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 24px;border-radius:24px;border:1px solid #141414;background:#fff;color:var(--ink);font-weight:700;text-decoration:none;white-space:nowrap}.bt.p{background:var(--red);border-color:var(--red);color:#fff}.bt:disabled{opacity:.5;cursor:default}.bt.sm{min-height:44px;padding:0 18px}
+.fi{width:100%;min-height:48px;padding:10px 14px;border:1px solid #8b867d;border-radius:10px;background:#fff;display:block}
+.lb{display:block;font-weight:600;margin:0 0 6px}
+.seg{display:inline-flex;flex-wrap:wrap;gap:4px;border:1px solid #8b867d;border-radius:26px;padding:3px}.seg label{position:relative;display:grid;place-items:center;min-height:44px;padding:0 18px;border-radius:22px;font-weight:600;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;cursor:pointer}.seg label:has(:checked){background:#141414;color:#fff}.seg label:has(:focus-visible){outline:3px solid #1c5fd0;outline-offset:2px}
+.pick{position:relative;display:block;border:3px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}.pick>input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pick:has(>input:checked){border-color:var(--red)}.pick:has(>input:focus-visible){outline:3px solid #1c5fd0;outline-offset:2px}
+.pick .nm{display:block;padding:10px 14px 12px;font-weight:600;line-height:1.35}
+.err{color:var(--redt);font-weight:600}.ok{color:#0B6B3A;font-weight:600}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 0;border-top:1px solid var(--line)}
+.theme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,560px);gap:22px;align-items:start;margin-top:20px}
+.bar{position:sticky;bottom:0;z-index:20;display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px;padding:14px 18px;background:#141414;color:#fff;border-radius:16px}
+.view{position:sticky;top:16px}.stage{height:min(74vh,760px);border-radius:16px;overflow:hidden;background:#cfcabf;display:grid;justify-items:center;margin-top:12px}.stage iframe{border:0;background:#fff;transform-origin:0 0;display:block}
+.gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:#111113}.gate .card{width:min(440px,100%);padding:34px}
+@media (max-width:1180px){.theme{grid-template-columns:minmax(0,1fr)}.view{position:static;order:-1}.stage{height:520px}}
+@media (max-width:900px){.panel{display:block}.side{position:static;width:auto;height:auto;padding:12px}.side nav{display:flex;overflow-x:auto}.side .grow{display:none}.nv{width:auto}.main{padding:22px 16px 40px}}
+@media (prefers-reduced-motion:no-preference){.bt,.nv,.pick{transition:background .2s,border-color .2s,transform .2s}.bt:hover:not(:disabled){transform:translateY(-1px)}}
