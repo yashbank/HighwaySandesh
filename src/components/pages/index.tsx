@@ -120,13 +120,26 @@ export async function TopicPage({ lang, kind, params }: { lang: Lang; kind: "sec
 export const VideosPage = ({ lang }: { lang: Lang }) => <ListPage lang={lang} path="/videos" title={siteText(lang).video} filter={{ kind: "video" }} query="kind=video" />;
 export const videosMeta = (lang: Lang) => pageMeta(lang, "/videos", siteText(lang).video);
 
+/** A kind word and a way onward when a page has nothing to show yet. */
+function Empty({ lang, video }: { lang: Lang; video: boolean }) {
+  const t = siteText(lang);
+  return (
+    <div className="empty">
+      <span className="pl" aria-hidden="true"><Icon name={video ? "video" : "news"} size={34} /></span>
+      <h2 className="d">{video ? t.noVideos : t.none}</h2>
+      <p>{video ? t.noVideosText : t.noneText}</p>
+      <div><Link className="bt red" href={to(lang, "/")}>{t.readNews}</Link><Link className="bt" href={to(lang, "/epaper")}>{t.epaper}</Link></div>
+    </div>
+  );
+}
+
 async function ListPage({ lang, path, title, filter, query, children }: { lang: Lang; path: string; title: string; filter: ListFilter; query: string; children?: React.ReactNode }) {
   const list = await listStories(lang, filter), last = list.at(-1);
   return (
     <Frame lang={lang} path={path}>
       <div className="wrap" style={{ paddingBlock: "48px 72px" }}>
         <div className="hd"><h1 className="r">{title}</h1>{children}</div>
-        {list.length ? <div className="grid">{list.map((s) => <PhotoCard key={s.id} story={s} className="" heading="h2" />)}</div> : <p style={{ fontSize: 20 }}>{siteText(lang).none}</p>}
+        {list.length ? <div className="grid">{list.map((s) => <PhotoCard key={s.id} story={s} className="" heading="h2" />)}</div> : <Empty lang={lang} video={filter.kind === "video"} />}
         {last && list.length === PAGE_SIZE && <MoreStories key={path} lang={lang} query={query} last={{ at: last.at, id: last.id }} size={PAGE_SIZE} />}
       </div>
     </Frame>

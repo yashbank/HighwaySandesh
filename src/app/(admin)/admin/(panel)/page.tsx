@@ -15,12 +15,13 @@ type Read = { views: number; day: string; stories: { id: number; title_hi: strin
 export default async function AdminHome() {
   const staff = await requireStaff(), lang = await adminLang(), x = say(lang), db = await asUser(), editor = canPublish(staff);
   const n = lang === "hi" ? "name_hi" : "name_en", today = indiaDay();
-  const [next, review, waiting, english, reads, storage, front, log, posted] = await Promise.all([
+  const [next, review, waiting, english, reads, storage, front, log, posted, videos] = await Promise.all([
     findStories("scheduled", "", 1, 5), findStories("review", "", 1, 5), countStories("review"), countStories("english"),
     db.from("story_views").select("views, day, stories!inner(id, title_hi, title_en, places(name_hi, name_en))").gte("day", indiaDay(6)).order("views", { ascending: false }).limit(1000),
     db.rpc("storage_use"), editor ? db.from("front_settings").select("alert_hi, alert_en").maybeSingle() : null,
     editor ? db.from("activity").select("id, action, detail, created_at").order("id", { ascending: false }).limit(6) : null,
     db.from("stories").select("id", { count: "exact", head: true }).eq("status", "published").gte("publish_at", `${today}T00:00:00+05:30`).lte("publish_at", new Date().toISOString()),
+    db.from("stories").select("id", { count: "exact", head: true }).eq("kind", "video").eq("status", "published"),
   ]);
   const rows = (reads.data ?? []) as unknown as Read[], sum = (list: Read[]) => list.reduce((a, r) => a + r.views, 0);
   const group = (key: (r: Read) => string | undefined) => { const m = new Map<string, number>(); rows.forEach((r) => { const k = key(r); if (k) m.set(k, (m.get(k) ?? 0) + r.views); }); return [...m].sort((a, b) => b[1] - a[1]).slice(0, 5); };
@@ -35,6 +36,7 @@ export default async function AdminHome() {
       <section className="card tiles" aria-label={x("आज", "Today")}>
         {([[format(posted.count ?? 0), x("खबरें आज छपीं", "stories published today")], [format(sum(rows.filter((r) => r.day === today))), x("बार आज पढ़ी गईं", "reads today")], [format(sum(rows)), x("बार 7 दिन में पढ़ी गईं", "reads in 7 days")], [fileSize(bytes), x("जगह इस्तेमाल हुई", "of storage used")]] as const).map(([v, name]) => <div key={name}><strong className="num">{v}</strong>{name}</div>)}
       </section>
+      {editor && videos.count === 0 && <section className="card" style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", justifyContent: "space-between" }}><p style={{ flex: "1 1 300px" }}><strong>{x("अभी कोई वीडियो नहीं है।", "There are no videos yet.")}</strong> {x("अपना पहला YouTube वीडियो जोड़ें। छपते ही वीडियो वाला हिस्सा वेबसाइट पर अपने आप दिखने लगेगा।", "Add your first YouTube video. The video section appears on the website by itself once it is published.")}</p><Link className="bt p" href="/admin/stories/new?kind=video">{x("पहला वीडियो जोड़ें", "Add the first video")}</Link></section>}
       {review.items.length > 0 && <section className="card"><h2 style={{ marginBottom: 10 }}>{x("जांच के लिए आई खबरें", "Waiting for review")} ({waiting})</h2>{review.items.map((s) => <StoryRow key={s.id} {...rowOf(lang, s, editor)} />)}</section>}
       <section className="card"><h2 style={{ marginBottom: 10 }}>{x("आगे क्या छपेगा", "Coming up")}</h2>{next.items.map((s) => <StoryRow key={s.id} {...rowOf(lang, s, editor)} />)}{!next.items.length && <p>{x("अभी किसी खबर का समय तय नहीं है।", "Nothing is scheduled.")}</p>}</section>
       {editor && front?.data && <AlertForm lang={lang} hi={front.data.alert_hi} en={front.data.alert_en} />}

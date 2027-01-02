@@ -8,7 +8,8 @@ import { adminLang } from "@/lib/admin-text";
 import { connected } from "@/lib/env";
 import { asUser } from "@/lib/supabase/server";
 
-export type FormState = { error?: string } | undefined;
+/** `go` opens the page with a full load. A plain redirect reuses what the browser remembers, which can be the old "set a password first" step. */
+export type FormState = { error?: string; go?: string } | undefined;
 
 export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const x = say(await adminLang());
@@ -19,7 +20,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   if (error?.status === 429) return { error: x("बहुत बार कोशिश हुई। कुछ मिनट बाद फिर करें।", "Too many tries. Please wait a few minutes.") };
   if (error?.code === "invalid_credentials" || error?.code === "email_not_confirmed") return { error: x("ईमेल या पासवर्ड सही नहीं है।", "The email or password is not correct.") };
   if (error) return { error: x("अभी लॉगिन नहीं हो पाया। थोड़ी देर बाद कोशिश करें।", "Sign-in is not working right now. Please try again shortly.") };
-  redirect("/admin");
+  return { go: "/admin" };
 }
 
 export async function signOut() {
@@ -43,7 +44,7 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   }
   const { error: flag } = await db.rpc("password_changed");
   if (flag) return { error: x("पासवर्ड बदल गया, पर पेज आगे नहीं बढ़ा। फिर कोशिश करें।", "The password changed, but we could not continue. Please try again.") };
-  redirect("/admin");
+  return { go: "/admin" };
 }
 
 export async function setAdminLang(form: FormData) {
